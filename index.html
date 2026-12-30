@@ -569,7 +569,7 @@
       <p class="tagline">Ranking de downeadas y downeadores</p>
     </div>
     <div class="header-actions">
-      <svg class="andreu-logo" viewBox="0 0 512 512" fill="none" role="img" aria-label="Andreutale"><title>Andreutale</title><path d="M339 342L400 363L345.5 269C321.49 284.356 307.531 291.777 282 303.5L311 304L339 342Z" fill="white"/><path d="M137 327C191 323 269.5 294 330.5 252.5L206.5 286.5L256.5 205.5L289 254L324.5 244L256 133L137 327Z" fill="white"/><path d="M400 363L339 342L311 304L282 303.5C307.531 291.777 321.49 284.356 345.5 269L400 363ZM330.5 252.5C269.5 294 191 323 137 327L256 133L324.5 244L289 254L256.5 205.5L206.5 286.5L330.5 252.5Z" stroke-linejoin="round" stroke="white"/><path d="M305.696 174.995C365.352 156.454 411.761 154.715 420.592 173.653C432.819 199.874 368.38 255.8 276.663 298.568C184.947 341.336 100.683 354.751 88.4562 328.531C82.5277 315.817 94.6233 296.119 119.113 274.324C102.29 291.62 94.6548 307.215 99.674 317.979C111.314 342.942 186.604 332.471 267.838 294.591C349.072 256.71 405.489 205.766 393.849 180.803C386.248 164.504 351.509 163.313 305.696 174.995Z" fill="url(#andreuGrad)"/><defs><linearGradient id="andreuGrad" x1="86.9679" y1="251.092" x2="422.081" y2="251.092" gradientUnits="userSpaceOnUse"><stop stop-color="#4B00C8"/><stop offset="1" stop-color="#D45AFF"/></linearGradient></defs></svg>
+      <svg class="andreu-logo" viewBox="0 0 512 512" fill="none" role="img" aria-label="Andreutale"><title>Andreutale</title><rect width="512" height="512" fill="none" pointer-events="all"/><path d="M339 342L400 363L345.5 269C321.49 284.356 307.531 291.777 282 303.5L311 304L339 342Z" fill="white"/><path d="M137 327C191 323 269.5 294 330.5 252.5L206.5 286.5L256.5 205.5L289 254L324.5 244L256 133L137 327Z" fill="white"/><path d="M400 363L339 342L311 304L282 303.5C307.531 291.777 321.49 284.356 345.5 269L400 363ZM330.5 252.5C269.5 294 191 323 137 327L256 133L324.5 244L289 254L256.5 205.5L206.5 286.5L330.5 252.5Z" stroke-linejoin="round" stroke="white"/><path d="M305.696 174.995C365.352 156.454 411.761 154.715 420.592 173.653C432.819 199.874 368.38 255.8 276.663 298.568C184.947 341.336 100.683 354.751 88.4562 328.531C82.5277 315.817 94.6233 296.119 119.113 274.324C102.29 291.62 94.6548 307.215 99.674 317.979C111.314 342.942 186.604 332.471 267.838 294.591C349.072 256.71 405.489 205.766 393.849 180.803C386.248 164.504 351.509 163.313 305.696 174.995Z" fill="url(#andreuGrad)"/><defs><linearGradient id="andreuGrad" x1="86.9679" y1="251.092" x2="422.081" y2="251.092" gradientUnits="userSpaceOnUse"><stop stop-color="#4B00C8"/><stop offset="1" stop-color="#D45AFF"/></linearGradient></defs></svg>
       <button class="icon-btn gear-btn snow-btn" id="btn-snow" title="Efectos" aria-label="Efectos" data-icon="star"></button>
       <button class="icon-btn gear-btn" id="btn-settings" title="Ajustes de puntos" aria-label="Ajustes de puntos" data-icon="gear"></button>
     </div>
@@ -1862,6 +1862,7 @@ function dashStep(dt) {
     if (DASH.deadT <= 0) dashReset();
     return;
   }
+  if (DASH.transitioning) return;   /* el mundo espera a que aterrice el icono */
   DASH.squashT = Math.max(0, DASH.squashT - dt);
   DASH.vy += 2600 * dt;
   DASH.y += DASH.vy * dt;
@@ -1993,40 +1994,48 @@ function openDash() {
   DASH.squashT = 0;
   /* la página se aparta: botones hacia arriba, ranking hacia abajo */
   document.body.classList.add('dash-anim');
-  /* el logo de Andreutale vuela en arco hasta el sitio del cubo */
-  const icon = document.querySelector('.andreu-logo');
-  const r = icon.getBoundingClientRect();
-  const ghost = icon.cloneNode(true);
-  ghost.className = 'andreu-ghost';
-  ghost.style.position = 'fixed';
-  ghost.style.left = r.left + 'px';
-  ghost.style.top = r.top + 'px';
-  ghost.style.width = r.width + 'px';
-  ghost.style.height = r.height + 'px';
-  ghost.style.zIndex = '70';
-  ghost.style.pointerEvents = 'none';
-  document.body.appendChild(ghost);
-  icon.style.visibility = 'hidden';
-  const dx = (DASH.SX + DASH.size / 2) - (r.left + r.width / 2);
-  const dy = (DASH.groundY - DASH.size / 2) - (r.top + r.height / 2);
-  const sc = DASH.size / r.width;
   const hint = $('#dash-hint');
   if (hint) hint.style.opacity = '1';
   openOverlay('#overlay-dash');
   dashLastTs = 0;
   if (!DASH.raf) DASH.raf = requestAnimationFrame(dashLoop);
-  ghost.animate([
-    { transform: 'translate(0px, 0px) scale(1) rotate(0deg)' },
-    { transform: 'translate(' + (dx * .5) + 'px,' + (dy * .5 - 46) + 'px) scale(' + ((1 + sc) / 2) + ') rotate(-14deg)', offset: .55 },
-    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ') rotate(0deg)' }
-  ], { duration: 780, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'forwards' });
-  setTimeout(() => {
-    ghost.remove();
+  /* el logo de Andreutale vuela en arco hasta el sitio del cubo */
+  try {
+    const icon = document.querySelector('.andreu-logo');
+    const r = icon.getBoundingClientRect();
+    const ghost = icon.cloneNode(true);
+    ghost.setAttribute('class', 'andreu-ghost');   /* en SVG, className es de solo lectura */
+    ghost.style.position = 'fixed';
+    ghost.style.left = r.left + 'px';
+    ghost.style.top = r.top + 'px';
+    ghost.style.width = r.width + 'px';
+    ghost.style.height = r.height + 'px';
+    ghost.style.zIndex = '70';
+    ghost.style.pointerEvents = 'none';
+    document.body.appendChild(ghost);
+    icon.style.visibility = 'hidden';
+    const dx = (DASH.SX + DASH.size / 2) - (r.left + r.width / 2);
+    const dy = (DASH.groundY - DASH.size / 2) - (r.top + r.height / 2);
+    const sc = DASH.size / r.width;
+    ghost.animate([
+      { transform: 'translate(0px, 0px) scale(1) rotate(0deg)' },
+      { transform: 'translate(' + (dx * .5) + 'px,' + (dy * .5 - 46) + 'px) scale(' + ((1 + sc) / 2) + ') rotate(-14deg)', offset: .55 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ') rotate(0deg)' }
+    ], { duration: 780, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'forwards' });
+    setTimeout(() => {
+      ghost.remove();
+      DASH.transitioning = false;
+      DASH.graceT = .5;    /* un beat de aterrizaje antes de correr */
+      DASH.squashT = .28;
+      dashSfx(320, 90, .18, 'triangle', .09);
+    }, 800);
+  } catch (e) {
+    /* sin vuelo del icono: el juego arranca igual */
+    const icon = document.querySelector('.andreu-logo');
+    if (icon) icon.style.visibility = '';
     DASH.transitioning = false;
-    DASH.graceT = .5;    /* un beat de aterrizaje antes de correr */
-    DASH.squashT = .28;
-    dashSfx(320, 90, .18, 'triangle', .09);
-  }, 800);
+    DASH.graceT = .3;
+  }
 }
 
 /* al cerrar el juego, la página vuelve a su sitio y el logo reaparece */
