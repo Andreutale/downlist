@@ -71,6 +71,14 @@
     border: 1px solid var(--border); background: var(--card); border-radius: 12px;
   }
   .gear-btn svg { width: 19px; height: 19px; }
+  .andreu-logo {
+    width: 38px; height: 38px; flex: none; display: block;
+    transition: filter .15s, transform .15s;
+  }
+  .andreu-logo:hover {
+    transform: translateY(-1px);
+    filter: drop-shadow(0 0 9px rgba(212, 90, 255, .55));
+  }
 
   /* ---------- chips ---------- */
   .chips { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 18px; }
@@ -480,6 +488,7 @@
     .app { padding: 18px 12px 60px; }
     h1 { font-size: 25px; }
     .logo { width: 44px; height: 44px; border-radius: 12px; }
+    .andreu-logo { width: 30px; height: 30px; }
     .tagline { font-size: 12px; }
     .site-header { gap: 12px; }
     .chips { gap: 8px; margin: 16px 0 14px; }
@@ -515,6 +524,7 @@
       <p class="tagline">Ranking de downeadas y downeadores</p>
     </div>
     <div class="header-actions">
+      <svg class="andreu-logo" viewBox="0 0 512 512" fill="none" role="img" aria-label="Andreutale"><title>Andreutale</title><path d="M339 342L400 363L345.5 269C321.49 284.356 307.531 291.777 282 303.5L311 304L339 342Z" fill="white"/><path d="M137 327C191 323 269.5 294 330.5 252.5L206.5 286.5L256.5 205.5L289 254L324.5 244L256 133L137 327Z" fill="white"/><path d="M400 363L339 342L311 304L282 303.5C307.531 291.777 321.49 284.356 345.5 269L400 363ZM330.5 252.5C269.5 294 191 323 137 327L256 133L324.5 244L289 254L256.5 205.5L206.5 286.5L330.5 252.5Z" stroke-linejoin="round" stroke="white"/><path d="M305.696 174.995C365.352 156.454 411.761 154.715 420.592 173.653C432.819 199.874 368.38 255.8 276.663 298.568C184.947 341.336 100.683 354.751 88.4562 328.531C82.5277 315.817 94.6233 296.119 119.113 274.324C102.29 291.62 94.6548 307.215 99.674 317.979C111.314 342.942 186.604 332.471 267.838 294.591C349.072 256.71 405.489 205.766 393.849 180.803C386.248 164.504 351.509 163.313 305.696 174.995Z" fill="url(#andreuGrad)"/><defs><linearGradient id="andreuGrad" x1="86.9679" y1="251.092" x2="422.081" y2="251.092" gradientUnits="userSpaceOnUse"><stop stop-color="#4B00C8"/><stop offset="1" stop-color="#D45AFF"/></linearGradient></defs></svg>
       <button class="icon-btn gear-btn snow-btn" id="btn-snow" title="Efectos" aria-label="Efectos" data-icon="star"></button>
       <button class="icon-btn gear-btn" id="btn-settings" title="Ajustes de puntos" aria-label="Ajustes de puntos" data-icon="gear"></button>
     </div>
@@ -587,7 +597,7 @@
     </div>
   </section>
 
-  <footer class="foot">Los puntos y el ranking se recalculan automáticamente · tus datos se guardan en este navegador</footer>
+  <footer class="foot">Downlist de Andreutale · los cambios se sincronizan automáticamente entre el grupo</footer>
 </div>
 
 <!-- ============ MODAL: FORMULARIO ============ -->
