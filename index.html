@@ -467,6 +467,14 @@
   .log-mini .lm-msg { flex: 1; min-width: 0; word-break: break-word; }
   .log-mini .lm-date { flex: none; color: var(--muted-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 
+  /* ---------- nieve ---------- */
+  #snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 45; }
+  .header-actions { display: flex; gap: 8px; flex: none; }
+  .snow-btn.on {
+    background: #e8f1ff; border-color: transparent; color: #3b5b8f;
+    box-shadow: 0 4px 14px rgba(190, 215, 255, .4);
+  }
+
   /* ---------- responsive ---------- */
   @media (max-width: 680px) {
     .app { padding: 18px 12px 60px; }
@@ -506,7 +514,10 @@
       <h1><span class="grad">Down</span>list</h1>
       <p class="tagline">Ranking de downeadas y downeadores</p>
     </div>
-    <button class="icon-btn gear-btn" id="btn-settings" title="Ajustes de puntos" aria-label="Ajustes de puntos" data-icon="gear"></button>
+    <div class="header-actions">
+      <button class="icon-btn gear-btn snow-btn" id="btn-snow" title="Nieve" aria-label="Nieve" data-icon="snow"></button>
+      <button class="icon-btn gear-btn" id="btn-settings" title="Ajustes de puntos" aria-label="Ajustes de puntos" data-icon="gear"></button>
+    </div>
   </header>
 
   <div class="chips" id="chips"></div>
@@ -1111,6 +1122,7 @@ const SVG = {
   chev:  ic('<path d="M9 6l6 6-6 6"/>'),
   chevLeft: ic('<path d="M15 6l-6 6 6 6"/>'),
   clock: ic('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
+  snow:  ic('<line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="20" y1="16" x2="4" y2="8"/><line x1="20" y1="8" x2="4" y2="16"/><line x1="16" y1="20" x2="8" y2="4"/><line x1="16" y1="4" x2="8" y2="20"/>'),
   dots:  '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg>',
   play:  '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
   logo:  '<svg viewBox="0 0 24 24" width="32" height="32"><defs><mask id="iqlogo"><rect width="24" height="24" fill="#fff"/><text x="12" y="15" text-anchor="middle" font-family="Rubik, Arial, sans-serif" font-weight="800" font-size="7.5" fill="#000">IQ</text></mask></defs><path d="M6.5 2 H17.5 V12.5 H22 L12 22 L2 12.5 H6.5 Z" fill="#fff" mask="url(#iqlogo)"/></svg>'
@@ -1545,6 +1557,97 @@ function toast(msg, type = 'ok') {
     setTimeout(() => el.remove(), 250);
   }, 2400);
 }
+
+/* ================= nieve (diciembre, con botón para quitarla) ================= */
+let snowOn = false;
+let snowCanvas = null, snowCtx = null, snowFlakes = [], snowRaf = 0, snowResizeFn = null;
+
+function snowResize() {
+  if (!snowCanvas || !snowCtx) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  snowCanvas.width = Math.round(window.innerWidth * dpr);
+  snowCanvas.height = Math.round(window.innerHeight * dpr);
+  snowCanvas.style.width = window.innerWidth + 'px';
+  snowCanvas.style.height = window.innerHeight + 'px';
+  snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function snowStart() {
+  if (snowRaf) return;
+  snowCanvas = document.createElement('canvas');
+  snowCanvas.id = 'snow-canvas';
+  snowCtx = snowCanvas.getContext('2d');
+  document.body.appendChild(snowCanvas);
+  snowResize();
+  snowResizeFn = snowResize;
+  window.addEventListener('resize', snowResizeFn);
+  snowFlakes = [];
+  const n = Math.max(40, Math.min(160, Math.round(window.innerWidth * window.innerHeight / 11000)));
+  for (let i = 0; i < n; i++) {
+    snowFlakes.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 0.8 + Math.random() * 2.4,
+      v: 0.35 + Math.random() * 1.05,
+      ph: Math.random() * Math.PI * 2,
+      sw: 0.3 + Math.random() * 0.8,
+      amp: 0.3 + Math.random() * 0.9,
+      a: 0.35 + Math.random() * 0.55
+    });
+  }
+  let t = 0;
+  const paso = () => {
+    t += 0.016;
+    const w = window.innerWidth, h = window.innerHeight;
+    snowCtx.clearRect(0, 0, w, h);
+    snowCtx.fillStyle = '#fff';
+    for (const f of snowFlakes) {
+      f.y += f.v;
+      f.x += Math.sin(t * f.sw + f.ph) * f.amp * 0.35;
+      if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+      if (f.x > w + 4) f.x = -4; else if (f.x < -4) f.x = w + 4;
+      snowCtx.globalAlpha = f.a;
+      snowCtx.beginPath();
+      snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      snowCtx.fill();
+    }
+    snowCtx.globalAlpha = 1;
+    snowRaf = requestAnimationFrame(paso);
+  };
+  snowRaf = requestAnimationFrame(paso);
+}
+
+function snowStop() {
+  if (snowRaf) { cancelAnimationFrame(snowRaf); snowRaf = 0; }
+  if (snowResizeFn) { window.removeEventListener('resize', snowResizeFn); snowResizeFn = null; }
+  if (snowCanvas) { snowCanvas.remove(); snowCanvas = null; snowCtx = null; }
+  snowFlakes = [];
+}
+
+function snowApply(on) {
+  snowOn = on;
+  const b = $('#btn-snow');
+  if (b) {
+    b.classList.toggle('on', on);
+    b.title = on ? 'Nieve activada — clic para quitarla' : 'Nieve desactivada — clic para activarla';
+    b.setAttribute('aria-label', b.title);
+  }
+  if (on) snowStart(); else snowStop();
+}
+
+function snowSetActive(on) {   /* clic del usuario: aplica y recuerda la preferencia */
+  try { localStorage.setItem('downlist.snow', on ? '1' : '0'); } catch {}
+  snowApply(on);
+}
+
+(function initSnow() {
+  let guardado = null;
+  try { guardado = localStorage.getItem('downlist.snow'); } catch {}
+  const nievePorDefecto = new Date().getMonth() === 11;  /* solo diciembre */
+  snowApply(guardado !== null ? guardado === '1' : nievePorDefecto);
+})();
+
+$('#btn-snow').addEventListener('click', () => snowSetActive(!snowOn));
 
 /* ================= pestañas ================= */
 function selectTab(name) {
