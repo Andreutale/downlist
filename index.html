@@ -450,6 +450,7 @@
   .cloud-box .data-row { border-top: 0; padding-top: 2px; }
   .cloud-box .field { margin-bottom: 10px; }
   .cloud-box .hint { margin-top: 10px; }
+  .cloud-edit { margin-top: 6px; }
 
   /* ---------- registro de actividad ---------- */
   .loglist { list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -764,22 +765,28 @@
       <div class="cloud-box">
         <p class="cloud-title">☁️ Sincronización en la nube (lista compartida)</p>
         <div class="cloud-status" id="cloud-status"><span class="dotc"></span><span id="cloud-status-text">No conectado</span></div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="c-url">URL del proyecto (Supabase)</label>
-            <input id="c-url" type="text" placeholder="https://xxxxx.supabase.co" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="c-key">Clave pública (publishable o anon)</label>
-            <input id="c-key" type="text" placeholder="sb_publishable_… o eyJ…" autocomplete="off">
-          </div>
-        </div>
         <div class="data-row">
-          <button type="button" class="btn-ghost btn-sm" id="btn-cloud-save">Conectar</button>
           <button type="button" class="btn-ghost btn-sm" id="btn-cloud-link">🔗 Copiar enlace para colegas</button>
+          <button type="button" class="btn-ghost btn-sm" id="btn-cloud-edit">✏️ Editar conexión</button>
           <button type="button" class="btn-ghost btn-sm danger-text" id="btn-cloud-off">Desconectar</button>
         </div>
-        <p class="hint">Crea un proyecto gratis en supabase.com, pega el SQL de la guía en su SQL Editor y copia aquí la URL del proyecto y la clave pública (botón «Connect» arriba del proyecto, o Settings → API Keys). Al conectar, tu lista se comparte: quien tenga el enlace la verá y podrá editarla, y los cambios de todos aparecen solos en tu pantalla, sin recargar.</p>
+        <div class="cloud-edit" id="cloud-edit" hidden>
+          <div class="grid-2">
+            <div class="field">
+              <label for="c-url">URL del proyecto (Supabase)</label>
+              <input id="c-url" type="text" placeholder="https://xxxxx.supabase.co" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="c-key">Clave pública (publishable o anon)</label>
+              <input id="c-key" type="text" placeholder="sb_publishable_… o eyJ…" autocomplete="off">
+            </div>
+          </div>
+          <div class="data-row">
+            <button type="button" class="btn-ghost btn-sm" id="btn-cloud-save">Conectar</button>
+            <button type="button" class="btn-ghost btn-sm" id="btn-cloud-hide">Ocultar</button>
+          </div>
+        </div>
+        <p class="hint">La conexión está protegida para evitar cambios accidentales: usa «✏️ Editar conexión» solo si de verdad hace falta (URL y clave públicas de supabase.com, botón «Connect» o Settings → API). Al conectar, la lista se comparte con quien tenga el enlace y los cambios de todos aparecen solos, sin recargar.</p>
       </div>
       <p class="hint" id="storage-info"></p>
       <div class="data-row">
@@ -1415,6 +1422,7 @@ function openSettings() {
   const cfg = getCloudConfig();
   $('#c-url').value = cfg ? cfg.url : '';
   $('#c-key').value = cfg ? cfg.key : '';
+  $('#cloud-edit').hidden = !!cfg;   /* conectado: los campos quedan protegidos */
   $('#c-url').classList.remove('invalid');
   $('#c-key').classList.remove('invalid');
   updateCloudStatus();
@@ -2214,6 +2222,11 @@ $('#settings-form').addEventListener('submit', e => {
 });
 
 /* sincronización en la nube */
+$('#btn-cloud-edit').addEventListener('click', () => {
+  const ed = $('#cloud-edit');
+  ed.hidden = !ed.hidden;
+});
+$('#btn-cloud-hide').addEventListener('click', () => { $('#cloud-edit').hidden = true; });
 $('#btn-cloud-save').addEventListener('click', async () => {
   const urlEl = $('#c-url'), keyEl = $('#c-key');
   const url = urlEl.value.trim().replace(/\/+$/, '');
@@ -2228,6 +2241,7 @@ $('#btn-cloud-save').addEventListener('click', async () => {
   setCloudConfig({ url, key });
   updateCloudStatus();
   await cloudSyncOnLoad();
+  $('#cloud-edit').hidden = true;   /* tras conectar, se vuelven a proteger */
 });
 $('#btn-cloud-link').addEventListener('click', () => {
   const cfg = getCloudConfig();
