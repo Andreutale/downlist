@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downlist · Ranking de downeadas</title>
+<meta name="description" content="Ranking de niveles downeados con estructura de puntos estilo stats viewer de pointercrate.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20rx='6'%20fill='%23ff4655'/%3E%3Cpath%20d='M12%205v10m0%200l-4.5-4.5M12%2015l4.5-4.5M6.5%2019.5h11'%20stroke='white'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%20fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  :root {
+    color-scheme: dark;
+    --bg: #0b0d13;
+    --bg-soft: #11141f;
+    --card: #161a28;
+    --card-2: #1f2537;
+    --border: #2a3149;
+    --text: #eaedf5;
+    --muted: #8b93ac;
+    --muted-2: #5d6580;
+    --red: #ff4655;
+    --orange: #ff8a3d;
+    --gold: #f6c453;
+    --silver: #c7d0de;
+    --bronze: #d99a6a;
+    --danger: #e5384d;
+  }
+
+  html { scrollbar-color: var(--card-2) transparent; }
+  body {
+    background:
+      radial-gradient(1100px 480px at 75% -10%, rgba(255, 70, 85, .13), transparent 60%),
+      radial-gradient(800px 380px at 8% -5%, rgba(255, 138, 61, .07), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Rubik', system-ui, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  ::selection { background: rgba(255, 70, 85, .4); }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--card-2); border-radius: 6px; }
+  :focus-visible { outline: 2px solid #ff6b78; outline-offset: 2px; }
+
+  .app { max-width: 1060px; margin: 0 auto; padding: 30px 22px 70px; }
+
+  /* ---------- header ---------- */
+  .site-header { display: flex; align-items: center; gap: 16px; }
+  .logo {
+    width: 54px; height: 54px; border-radius: 15px; flex: none;
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    display: grid; place-items: center;
+    box-shadow: 0 8px 28px rgba(255, 70, 85, .35);
+  }
+  .logo svg { width: 27px; height: 27px; display: block; }
+  .title-block { flex: 1; min-width: 0; }
+  h1 { font-size: 32px; font-weight: 800; letter-spacing: .3px; line-height: 1.1; }
+  h1 .grad {
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+  .gear-btn {
+    width: 42px; height: 42px; flex: none;
+    border: 1px solid var(--border); background: var(--card); border-radius: 12px;
+  }
+  .gear-btn svg { width: 19px; height: 19px; }
+
+  /* ---------- chips ---------- */
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 18px; }
+  .chip {
+    background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+    padding: 7px 14px; font-size: 13.5px; color: var(--muted);
+    display: inline-flex; gap: 7px; align-items: center;
+  }
+  .chip b { color: var(--text); font-weight: 700; }
+  button.chip { cursor: pointer; transition: .15s; font: inherit; font-size: 13.5px; }
+  button.chip:hover { border-color: rgba(255, 70, 85, .55); color: var(--text); }
+
+  /* ---------- tabs ---------- */
+  .tabs {
+    display: flex; gap: 6px; width: max-content;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 6px; border-radius: 14px; margin-bottom: 22px;
+  }
+  .tab-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-weight: 600; font-size: 14.5px;
+    padding: 9px 20px; border-radius: 10px; cursor: pointer; transition: .18s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    color: #fff; box-shadow: 0 4px 16px rgba(255, 70, 85, .35);
+  }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .search { flex: 1; min-width: 220px; position: relative; }
+  .search svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; color: var(--muted); pointer-events: none;
+  }
+  .search input { width: 100%; padding-left: 40px; }
+
+  input, select, textarea {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 13px; color: var(--text); font: inherit; outline: none; transition: .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(255, 70, 85, .6);
+    box-shadow: 0 0 0 3px rgba(255, 70, 85, .13);
+  }
+  input.invalid, select.invalid, textarea.invalid {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 3px rgba(255, 70, 85, .16) !important;
+  }
+  textarea { resize: vertical; min-height: 76px; width: 100%; }
+
+  /* ---------- botones ---------- */
+  .btn-primary, .btn-ghost, .btn-danger {
+    font: inherit; font-weight: 700; font-size: 14.5px;
+    padding: 11px 18px; border-radius: 12px; cursor: pointer;
+    display: inline-flex; gap: 8px; align-items: center; justify-content: center;
+    transition: .15s; border: 0;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--red), var(--orange)); color: #fff;
+    box-shadow: 0 6px 20px rgba(255, 70, 85, .3);
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary svg { width: 15px; height: 15px; }
+  .btn-ghost { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: #3a4262; background: var(--card-2); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { filter: brightness(1.1); }
+  .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+
+  /* ---------- listas ---------- */
+  .list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .list-head {
+    display: flex; gap: 14px; align-items: center;
+    padding: 0 16px 2px; font-size: 11px; font-weight: 700;
+    letter-spacing: 1.2px; color: var(--muted-2); text-transform: uppercase;
+  }
+  .sp-badge { width: 44px; text-align: center; flex: none; }
+  .sp-name { flex: 1; }
+  .sp-pts { min-width: 128px; text-align: right; }
+  .sp-chev { width: 34px; flex: none; }
+
+  .row {
+    position: relative; display: flex; align-items: center; gap: 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 16px; user-select: none;
+    transition: border-color .15s;
+  }
+  .row:hover { border-color: #363f63; }
+  .row::before, .row::after {
+    content: ''; position: absolute; left: 12px; right: 12px; height: 3px;
+    border-radius: 3px; background: linear-gradient(90deg, var(--red), var(--orange));
+    box-shadow: 0 0 10px rgba(255, 70, 85, .55); opacity: 0; transition: opacity .1s;
+    pointer-events: none;
+  }
+  .row::before { top: -7px; }
+  .row::after { bottom: -7px; }
+  .row.drop-above::before { opacity: 1; }
+  .row.drop-below::after { opacity: 1; }
+  .row.dragging { opacity: .45; }
+  .row.flash { animation: flash .9s ease; }
+  @keyframes flash {
+    0% { background: rgba(255, 70, 85, .22); border-color: rgba(255, 70, 85, .65); }
+    100% { background: var(--card); }
+  }
+
+  .handle { color: #4a5470; cursor: grab; display: grid; place-items: center; width: 16px; flex: none; }
+  .handle svg { width: 14px; height: 14px; }
+
+  .rank-badge {
+    width: 44px; height: 44px; flex: none; border-radius: 12px;
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums;
+    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .rank-badge.sm { width: 30px; height: 30px; border-radius: 9px; font-size: 13px; }
+  .rank-badge.gold {
+    background: linear-gradient(135deg, #f6c453, #e79b2f); color: #3a2a05; border: 0;
+    box-shadow: 0 4px 14px rgba(246, 196, 83, .3);
+  }
+  .rank-badge.silver {
+    background: linear-gradient(135deg, #c8d1de, #98a5b8); color: #26303f; border: 0;
+    box-shadow: 0 4px 14px rgba(200, 209, 222, .22);
+  }
+  .rank-badge.bronze {
+    background: linear-gradient(135deg, #d99a6a, #a96a3c); color: #3a2410; border: 0;
+    box-shadow: 0 4px 14px rgba(217, 154, 106, .25);
+  }
+
+  .row-main { flex: 1; min-width: 0; }
+  .row-name { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .name {
+    font-weight: 700; font-size: 16.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .link-chip {
+    display: inline-flex; gap: 5px; align-items: center; flex: none;
+    font-size: 11.5px; font-weight: 600; text-decoration: none;
+    color: #ff98a0; background: rgba(255, 70, 85, .12);
+    border: 1px solid rgba(255, 70, 85, .28);
+    padding: 3px 10px; border-radius: 999px; transition: .15s;
+  }
+  .link-chip:hover { background: rgba(255, 70, 85, .22); }
+  .link-chip svg { width: 11px; height: 11px; }
+  .row-meta {
+    margin-top: 3px; font-size: 13px; color: var(--muted);
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .row-meta b { color: #c6cdde; font-weight: 600; }
+  .dot { opacity: .45; }
+
+  .points {
+    font-weight: 800; font-size: 18px; min-width: 88px; text-align: right;
+    font-variant-numeric: tabular-nums; flex: none;
+  }
+  .points small, .player-pts small { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+
+  .actions { display: flex; gap: 4px; flex: none; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px; border: 0;
+    background: transparent; color: var(--muted);
+    display: grid; place-items: center; cursor: pointer; transition: .14s;
+  }
+  .icon-btn svg { width: 17px; height: 17px; }
+  .icon-btn:hover { background: var(--card-2); color: var(--text); }
+  .icon-btn:disabled { opacity: .25; cursor: default; }
+  .icon-btn:disabled:hover { background: transparent; color: var(--muted); }
+  .icon-btn.danger:hover { background: #3d1b24; color: #ff6b78; }
+
+  .rank-row { cursor: pointer; }
+  .chev { width: 34px; height: 34px; flex: none; display: grid; place-items: center; color: var(--muted-2); }
+  .chev svg { width: 16px; height: 16px; }
+
+  /* ---------- estados vacíos ---------- */
+  .empty {
+    border: 1.5px dashed var(--border); border-radius: 16px;
+    padding: 52px 24px; text-align: center; color: var(--muted);
+  }
+  .empty .big { font-size: 42px; line-height: 1; }
+  .empty h3 { color: var(--text); font-size: 19px; font-weight: 700; margin: 12px 0 6px; }
+  .empty p { font-size: 14px; }
+  .empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+  .empty.small { padding: 26px 20px; }
+
+  .foot { margin-top: 40px; text-align: center; color: var(--muted-2); font-size: 12.5px; }
+
+  /* ---------- modales ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; padding: 20px;
+    background: rgba(5, 7, 12, .68); backdrop-filter: blur(4px);
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transition: opacity .18s;
+  }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    width: 100%; max-width: 470px; max-height: calc(100vh - 40px); overflow: auto;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    transform: translateY(10px) scale(.98); transition: transform .18s;
+  }
+  .overlay.open .modal { transform: none; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 0; }
+  .modal-head h2 { font-size: 18px; font-weight: 800; }
+  .modal-body { padding: 16px 20px 20px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px; }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 11.5px; font-weight: 700; color: var(--muted);
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: .6px;
+  }
+  .field input, .field select, .field textarea { width: 100%; }
+  .field .hint { font-size: 12px; color: var(--muted-2); margin-top: 5px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .preview {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; margin: 6px 0 14px;
+  }
+  .pv {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 4px 9px; font-size: 12.5px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .pv b { color: var(--text); font-weight: 700; }
+  .formula { font-size: 12px; color: var(--muted-2); line-height: 1.55; margin: 0 0 14px; }
+  .data-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    padding-top: 14px; border-top: 1px solid var(--border);
+  }
+  .danger-text { color: #ff8a92; }
+  .danger-text:hover { border-color: rgba(255, 70, 85, .5) !important; }
+
+  .confirm-msg { color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+
+  .player-head { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .player-info { flex: 1; min-width: 0; }
+  .player-name { font-size: 20px; font-weight: 800; line-height: 1.2; }
+  .player-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .player-pts { font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .player-list { list-style: none; }
+  .player-list li {
+    display: flex; gap: 12px; align-items: center;
+    padding: 10px 2px; border-bottom: 1px solid rgba(42, 49, 73, .5);
+  }
+  .player-list li:last-child { border-bottom: 0; }
+  .pl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .pl-title-row { display: flex; gap: 8px; align-items: center; min-width: 0; font-weight: 600; }
+  .pl-title-row > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-desc {
+    font-size: 12.5px; color: var(--muted);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;
+  }
+  .player-list li[data-proof] { cursor: pointer; }
+  .player-list li[data-proof]:hover { background: rgba(31, 37, 55, .5); border-radius: 10px; }
+  .pl-pts { font-weight: 700; font-variant-numeric: tabular-nums; color: #c6cdde; }
+
+  /* ---------- toasts ---------- */
+  #toasts {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 99;
+    pointer-events: none;
+  }
+  .toast {
+    background: #1d2333; border: 1px solid var(--border); color: var(--text);
+    padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    opacity: 0; transform: translateY(8px); transition: .22s;
+  }
+  .toast.show { opacity: 1; transform: none; }
+  .toast.error { border-color: rgba(255, 70, 85, .55); color: #ff9aa2; }
+
+  /* ---------- descripción e imágenes de prueba ---------- */
+  .desc {
+    margin-top: 5px; font-size: 13px; color: var(--muted); line-height: 1.45;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    overflow: hidden; cursor: pointer;
+  }
+  .desc:hover { color: #c6cdde; }
+  .img-chip {
+    position: relative; flex: none; width: 34px; height: 34px; padding: 0;
+    border: 1px solid var(--border); border-radius: 9px; overflow: hidden;
+    background: var(--card-2); cursor: pointer; transition: .14s;
+  }
+  .img-chip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .img-chip:hover { border-color: rgba(255, 70, 85, .6); }
+  .img-chip .cnt {
+    position: absolute; right: 1px; bottom: 1px; padding: 0 4px; border-radius: 5px;
+    background: rgba(10, 12, 18, .78); color: #fff; font-size: 10px; font-weight: 700;
+  }
+  .img-chip.sm { width: 28px; height: 28px; border-radius: 8px; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .thumb {
+    position: relative; width: 58px; height: 58px; border-radius: 10px;
+    overflow: hidden; border: 1px solid var(--border); flex: none;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .rm {
+    position: absolute; top: 3px; right: 3px; width: 20px; height: 20px;
+    border-radius: 7px; border: 0; background: rgba(8, 10, 16, .72); color: #fff;
+    font-size: 11px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+  }
+  .thumb .rm:hover { background: var(--red); }
+
+  .modal-proof { max-width: 680px; }
+  .proof-desc { color: #c6cdde; font-size: 14px; line-height: 1.6; margin-bottom: 14px; white-space: pre-wrap; word-break: break-word; }
+  .proof-media { position: relative; background: #0a0c11; border: 1px solid var(--border); border-radius: 12px; display: grid; place-items: center; overflow: hidden; }
+  .proof-media img { max-width: 100%; max-height: 58vh; display: block; }
+  .proof-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--border); background: rgba(13, 16, 24, .8); color: var(--text);
+    display: grid; place-items: center; transition: .14s;
+  }
+  .proof-nav svg { width: 20px; height: 20px; }
+  .proof-nav:hover { background: rgba(255, 70, 85, .85); border-color: transparent; }
+  .proof-nav.prev { left: 10px; }
+  .proof-nav.next { right: 10px; }
+  .proof-count { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .proof-thumbs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .pthumb { width: 46px; height: 46px; padding: 0; border-radius: 9px; overflow: hidden; border: 2px solid transparent; cursor: pointer; background: var(--card-2); }
+  .pthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pthumb.active { border-color: var(--red); }
+
+  /* ---------- selector de downeador y avatares ---------- */
+  .downer-slider { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 0; }
+  .downer-chip {
+    flex: none; font: inherit; font-weight: 600; font-size: 13.5px;
+    padding: 8px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    transition: .15s;
+  }
+  .downer-chip:hover { color: var(--text); border-color: #3a4262; background: var(--card-2); }
+  .downer-chip.active {
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    color: #fff; border-color: transparent;
+    box-shadow: 0 4px 14px rgba(255, 70, 85, .35);
+  }
+  .downer-slider.invalid {
+    box-shadow: 0 0 0 3px rgba(255, 70, 85, .18), inset 0 0 0 1px rgba(255, 70, 85, .55);
+    border-radius: 14px;
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex: none;
+    display: inline-grid; place-items: center; vertical-align: middle;
+    font-weight: 800; font-size: 14px; line-height: 1;
+  }
+  .avatar.xs { width: 18px; height: 18px; font-size: 9.5px; }
+  .avatar.lg { width: 46px; height: 46px; font-size: 19px; }
+
+  /* ---------- sincronización en la nube ---------- */
+  .cloud-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin: 4px 0 14px;
+  }
+  .cloud-title { font-weight: 700; font-size: 14px; margin-bottom: 5px; }
+  .cloud-status {
+    font-size: 12.5px; color: var(--muted); margin-bottom: 12px;
+    display: flex; gap: 7px; align-items: center;
+  }
+  .cloud-status .dotc { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); flex: none; }
+  .cloud-status.on { color: #7fe3a8; }
+  .cloud-status.on .dotc { background: #43d17f; box-shadow: 0 0 8px rgba(67, 209, 127, .55); }
+  .cloud-box .data-row { border-top: 0; padding-top: 2px; }
+  .cloud-box .field { margin-bottom: 10px; }
+  .cloud-box .hint { margin-top: 10px; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 680px) {
+    .app { padding: 20px 14px 60px; }
+    h1 { font-size: 26px; }
+    .logo { width: 46px; height: 46px; }
+    .tabs { width: 100%; }
+    .tab-btn { flex: 1; padding: 9px 10px; }
+    .row { flex-wrap: wrap; }
+    .handle { display: none; }
+    .actions { order: 10; width: 100%; justify-content: flex-end; margin-top: 6px; }
+    .points { min-width: 72px; font-size: 16.5px; }
+    .sp-pts { min-width: 106px; }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="site-header">
+    <div class="logo" data-icon="logo"></div>
+    <div class="title-block">
+      <h1><span class="grad">Down</span>list</h1>
+      <p class="tagline">Ranking de niveles downeados · puntos estilo stats viewer de pointercrate</p>
+    </div>
+    <button class="icon-btn gear-btn" id="btn-settings" title="Ajustes de puntos" aria-label="Ajustes de puntos" data-icon="gear"></button>
+  </header>
+
+  <div class="chips" id="chips"></div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="downeadas">📉 Downeadas</button>
+    <button class="tab-btn" data-tab="ranking">🏆 Ranking de Downs</button>
+  </nav>
+
+  <!-- ============ PESTAÑA: DOWNeadas ============ -->
+  <section id="tab-downeadas">
+    <div class="toolbar">
+      <div class="search">
+        <span data-icon="search"></span>
+        <input id="search" type="text" placeholder="Buscar downeada o downeador…" autocomplete="off">
+      </div>
+      <button class="btn-primary" id="btn-add"><span data-icon="plus"></span> Añadir downeada</button>
+    </div>
+
+    <ol class="list" id="downlist"></ol>
+
+    <div class="empty" id="empty-downeadas" hidden>
+      <div class="big">📉</div>
+      <h3>La downlist está vacía</h3>
+      <p>Añade la primera downeada para empezar a repartir puntos,<br>o carga unos datos de ejemplo para ver cómo funciona.</p>
+      <div class="empty-actions">
+        <button class="btn-primary" id="btn-add-first"><span data-icon="plus"></span> Añadir downeada</button>
+        <button class="btn-ghost" id="btn-demo">Cargar datos de ejemplo</button>
+      </div>
+    </div>
+
+    <div class="empty small" id="no-results" hidden>
+      <p>🔍 Sin resultados para tu búsqueda.</p>
+    </div>
+  </section>
+
+  <!-- ============ PESTAÑA: RANKING ============ -->
+  <section id="tab-ranking" hidden>
+    <div class="list-head">
+      <span class="sp-badge">#</span>
+      <span class="sp-name">Downeador</span>
+      <span class="sp-pts">Puntos</span>
+      <span class="sp-chev"></span>
+    </div>
+    <ol class="list" id="ranking"></ol>
+    <div class="empty" id="empty-ranking" hidden>
+      <div class="big">🏆</div>
+      <h3>Todavía no hay downs que puntuar</h3>
+      <p>Cada downeador suma los puntos de las downeadas que tiene en la lista.<br>Añade downeadas y el ranking se calculará solo.</p>
+      <div class="empty-actions">
+        <button class="btn-ghost" id="btn-go-downeadas">Ir a Downeadas →</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">Los puntos y el ranking se recalculan automáticamente · tus datos se guardan en este navegador</footer>
+</div>
+
+<!-- ============ MODAL: FORMULARIO ============ -->
+<div class="overlay" id="overlay-form">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="form-title">Añadir downeada</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar" data-icon="close"></button>
+    </div>
+    <form id="entry-form" class="modal-body" novalidate>
+      <div class="field">
+        <label for="f-name">Nombre de la downeada *</label>
+        <input id="f-name" maxlength="60" placeholder="Ej.: Cataclismo Estelar">
+      </div>
+      <div class="field">
+        <label>Downeada por *</label>
+        <div class="downer-slider" id="f-owner-slider"></div>
+        <p class="hint">Elige quién hizo el down: recibirá los puntos de esta downeada.</p>
+      </div>
+      <div class="field">
+        <label for="f-desc">Descripción</label>
+        <textarea id="f-desc" rows="3" maxlength="1000" placeholder="Cuenta el down: qué se nerfeó, cómo de grande fue… (opcional)"></textarea>
+      </div>
+      <div class="field">
+        <label for="f-video">Enlace de vídeo</label>
+        <input id="f-video" type="url" placeholder="https://… (opcional)">
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="f-date">Fecha</label>
+          <input id="f-date" type="date">
+        </div>
+        <div class="field">
+          <label for="f-pos">Posición</label>
+          <input id="f-pos" type="number" min="1" step="1" placeholder="Última">
+          <p class="hint">Vacío = al final</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Prueba · imágenes locales</label>
+        <button type="button" class="btn-ghost btn-sm" id="btn-add-img">📷 Añadir imágenes</button>
+        <div class="thumbs" id="f-thumbs" hidden></div>
+        <p class="hint">Se comprimen automáticamente y se guardan en tu navegador.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn-primary" id="f-submit">Añadir</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: CONFIRMAR ============ -->
+<div class="overlay" id="overlay-confirm">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="confirm-title">¿Seguro?</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar" data-icon="close"></button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-msg" id="confirm-msg"></p>
+      <div class="modal-foot">
+        <button class="btn-ghost" data-close>Cancelar</button>
+        <button class="btn-danger" id="confirm-yes">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: AJUSTES ============ -->
+<div class="overlay" id="overlay-settings">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Ajustes de puntos</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar" data-icon="close"></button>
+    </div>
+    <form id="settings-form" class="modal-body" novalidate>
+      <div class="grid-2">
+        <div class="field">
+          <label for="s-top">Puntos del Top 1</label>
+          <input id="s-top" type="number" min="0" step="any">
+        </div>
+        <div class="field">
+          <label for="s-last">Puntos mínimos</label>
+          <input id="s-last" type="number" min="0" step="any">
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-curve">Caída por puesto</label>
+        <select id="s-curve">
+          <option value="0.95">Suave — cada puesto vale un 5% menos (como el top de la demonlist)</option>
+          <option value="0.90">Media — cada puesto vale un 10% menos</option>
+          <option value="0.85">Fuerte — cada puesto vale un 15% menos</option>
+          <option value="0.80">Brusca — cada puesto vale un 20% menos</option>
+        </select>
+      </div>
+      <p class="hint" id="s-preview-note">Vista previa:</p>
+      <div class="preview" id="s-preview"></div>
+      <p class="formula">
+        Como en el stats viewer de pointercrate (su nº 1 vale 350,00 pts y su nº 2, 331,71): el
+        Top 1 de tu downlist recibe el máximo y cada puesto vale un % menos que el anterior,
+        acercándose poco a poco a los puntos mínimos. Con pocas downeadas los puestos valen
+        parecido; cuanto más larga es la lista, más baja el final.
+      </p>
+      <div class="cloud-box">
+        <p class="cloud-title">☁️ Sincronización en la nube (lista compartida)</p>
+        <div class="cloud-status" id="cloud-status"><span class="dotc"></span><span id="cloud-status-text">No conectado</span></div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="c-url">URL del proyecto (Supabase)</label>
+            <input id="c-url" type="text" placeholder="https://xxxxx.supabase.co" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="c-key">Clave anónima (anon key)</label>
+            <input id="c-key" type="text" placeholder="eyJhbGciOi… (Settings → API)" autocomplete="off">
+          </div>
+        </div>
+        <div class="data-row">
+          <button type="button" class="btn-ghost btn-sm" id="btn-cloud-save">Conectar</button>
+          <button type="button" class="btn-ghost btn-sm" id="btn-cloud-link">🔗 Copiar enlace para colegas</button>
+          <button type="button" class="btn-ghost btn-sm danger-text" id="btn-cloud-off">Desconectar</button>
+        </div>
+        <p class="hint">Crea un proyecto gratis en supabase.com, pega el SQL de la guía en su SQL Editor y copia aquí la URL del proyecto y la anon key (Settings → API). Al conectar, tu lista se comparte: quien tenga el enlace la verá y podrá editarla.</p>
+      </div>
+      <p class="hint" id="storage-info"></p>
+      <div class="data-row">
+        <button type="button" class="btn-ghost btn-sm" id="btn-export">⬇ Exportar datos</button>
+        <button type="button" class="btn-ghost btn-sm" id="btn-import">⬆ Importar datos</button>
+        <button type="button" class="btn-ghost btn-sm danger-text" id="btn-reset">Borrar todo</button>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: DETALLE DE JUGADOR ============ -->
+<div class="overlay" id="overlay-player">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Desglose de puntos</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar" data-icon="close"></button>
+    </div>
+    <div class="modal-body" id="player-content"></div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PRUEBA (imágenes + descripción) ============ -->
+<div class="overlay" id="overlay-proof">
+  <div class="modal modal-proof">
+    <div class="modal-head">
+      <h2 id="proof-title">Prueba</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar" data-icon="close"></button>
+    </div>
+    <div class="modal-body">
+      <p class="proof-desc" id="proof-desc"></p>
+      <div class="proof-media" id="proof-media">
+        <button class="proof-nav prev" data-dir="prev" data-icon="chevLeft" type="button" aria-label="Imagen anterior"></button>
+        <img id="proof-img" alt="Prueba de la downeada">
+        <button class="proof-nav next" data-dir="next" data-icon="chev" type="button" aria-label="Imagen siguiente"></button>
+      </div>
+      <p class="proof-count" id="proof-count"></p>
+      <div class="proof-thumbs" id="proof-thumbs"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<input type="file" id="f-images" accept="image/*" multiple hidden>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+
+/* ================= utilidades ================= */
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const uid = () => (window.crypto && crypto.randomUUID)
+  ? crypto.randomUUID()
+  : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
+const round2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const clampN = (x, min, max) => Math.max(min, Math.min(max, x));
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+function normalizeUrl(v) {
+  const t = (v || '').trim();
+  if (!t) return '';
+  return /^https?:\/\//i.test(t) ? t : 'https://' + t;
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso);
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+/* ================= estado ================= */
+const LS_KEY = 'downlist.v1';
+const DEFAULT_SETTINGS = { topPoints: 350, lastPoints: 20, decay: '0.90' };
+
+/* Downeadores entre los que se puede elegir al añadir una downeada.
+   Para cambiar la lista, edita estos nombres. */
+const DOWNERS = ['Andreutale', 'AndBerSol', 'Robert', 'Hassel', 'Ricardo', 'Jordi', 'David'];
+
+/* Sincronización en la nube (Supabase). Opcional: si pegas aquí tu URL y tu
+   clave anónima, TODO el que abra la página queda conectado automáticamente. */
+const CLOUD_KEY = 'downlist.cloud.v1';
+const DEFAULT_CLOUD = { url: '', key: '' };
+
+function normalizeEntry(x) {
+  x = (x && typeof x === 'object') ? x : {};
+  let owner = String(x.owner || '').trim();
+  const conocido = DOWNERS.find(d => d.toLowerCase() === owner.toLowerCase());
+  if (conocido) owner = conocido;
+  return {
+    id: (typeof x.id === 'string' && x.id) ? x.id : uid(),
+    name: String(x.name || '').trim() || 'Sin nombre',
+    owner: owner || '¿?',
+    video: normalizeUrl(String(x.video || '')),
+    date: String(x.date || ''),
+    desc: x.desc == null ? '' : String(x.desc).slice(0, 1000),
+    images: Array.isArray(x.images)
+      ? x.images.filter(u => typeof u === 'string' && /^data:image\//i.test(u))
+      : []
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return { settings: { ...DEFAULT_SETTINGS }, downeadas: [] };
+    const data = JSON.parse(raw);
+    return {
+      settings: { ...DEFAULT_SETTINGS, ...(data && data.settings) },
+      downeadas: (Array.isArray(data && data.downeadas) ? data.downeadas : []).map(normalizeEntry)
+    };
+  } catch {
+    return { settings: { ...DEFAULT_SETTINGS }, downeadas: [] };
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+    scheduleCloudPush();
+    return true;
+  } catch {
+    toast('No se pudo guardar: el almacenamiento del navegador está lleno. Exporta los datos o usa menos imágenes.', 'error');
+    return false;
+  }
+}
+
+/* ================= sincronización en la nube (Supabase) =================
+   Lista compartida: todos los que abran la página con la conexión
+   configurada ven y editan la misma downlist. Si dos editan a la vez,
+   gana el último que guarda.                                        */
+function b64urlEncode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str) {
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+const isHosted = () => location.protocol === 'https:' || location.protocol === 'http:';
+
+function getCloudConfig() {
+  try {
+    const raw = localStorage.getItem(CLOUD_KEY);
+    if (raw) { const cfg = JSON.parse(raw); if (cfg && cfg.url && cfg.key) return cfg; }
+  } catch {}
+  if (DEFAULT_CLOUD.url && DEFAULT_CLOUD.key) return { ...DEFAULT_CLOUD };
+  return null;
+}
+function setCloudConfig(cfg) { try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cfg)); } catch {} }
+function clearCloudConfig() { try { localStorage.removeItem(CLOUD_KEY); } catch {} }
+
+let pushTimer = null;
+let lastPullAt = 0;
+
+function scheduleCloudPush() {
+  if (!getCloudConfig()) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async () => {
+    pushTimer = null;
+    try { await cloudPush(); }
+    catch {
+      try { localStorage.setItem('downlist.pendingPush', '1'); } catch {}
+      toast('No se pudo sincronizar con la nube (¿sin conexión?)', 'error');
+    }
+  }, 800);
+}
+
+async function cloudPull() {
+  const cfg = getCloudConfig();
+  if (!cfg) return null;
+  const res = await fetch(cfg.url + '/rest/v1/downlist_state?id=eq.1&select=data', {
+    headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key }
+  });
+  if (!res.ok) throw new Error('pull ' + res.status);
+  const rows = await res.json();
+  lastPullAt = Date.now();
+  return (rows[0] && rows[0].data && typeof rows[0].data === 'object') ? rows[0].data : null;
+}
+
+async function cloudPush() {
+  const cfg = getCloudConfig();
+  if (!cfg) return false;
+  const res = await fetch(cfg.url + '/rest/v1/downlist_state', {
+    method: 'POST',
+    headers: {
+      apikey: cfg.key,
+      Authorization: 'Bearer ' + cfg.key,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify({ id: 1, data: state })
+  });
+  if (!res.ok) throw new Error('push ' + res.status);
+  try { localStorage.removeItem('downlist.pendingPush'); } catch {}
+  return true;
+}
+
+function cloudToState(cloud) {
+  return {
+    settings: { ...DEFAULT_SETTINGS, ...(cloud.settings || {}) },
+    downeadas: (Array.isArray(cloud.downeadas) ? cloud.downeadas : []).map(normalizeEntry)
+  };
+}
+
+async function cloudSyncOnLoad() {
+  updateCloudStatus();
+  if (!getCloudConfig()) return;
+  try {
+    if (localStorage.getItem('downlist.pendingPush') === '1' && state.downeadas.length) {
+      await cloudPush();
+      toast('Tus cambios pendientes se han subido a la nube ✓');
+      return;
+    }
+    const cloud = await cloudPull();
+    if (cloud && Array.isArray(cloud.downeadas) && cloud.downeadas.length) {
+      const incoming = cloudToState(cloud);
+      if (JSON.stringify(incoming) !== JSON.stringify(state)) {
+        state = incoming;
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
+        render();
+        toast('Downlist compartida cargada ☁️');
+      }
+    } else if (state.downeadas.length) {
+      await cloudPush();
+      toast('Tu downlist se ha subido a la nube ✓');
+    }
+  } catch {
+    toast('No se pudo conectar con la nube — revisa la URL y la clave', 'error');
+  }
+}
+
+async function cloudPullIfStale() {
+  if (!getCloudConfig()) return;
+  if (pushTimer) return;                        /* hay cambios a punto de subirse: no pisarlos */
+  if (Date.now() - lastPullAt < 15000) return;  /* no pedir en exceso */
+  try {
+    const cloud = await cloudPull();
+    if (!cloud) return;
+    const incoming = cloudToState(cloud);
+    if (JSON.stringify(incoming) !== JSON.stringify(state)) {
+      state = incoming;
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
+      render();
+      toast('Downlist actualizada ☁️');
+    }
+  } catch {}
+}
+
+function decodeConnectionLink(hash) {
+  try {
+    const cfg = JSON.parse(b64urlDecode(hash.replace(/^#c=/, '')));
+    if (cfg && /^https?:\/\/.+/i.test(cfg.url || '') && typeof cfg.key === 'string' && cfg.key.length > 20) return cfg;
+  } catch {}
+  return null;
+}
+
+function updateCloudStatus() {
+  const box = $('#cloud-status'), txt = $('#cloud-status-text');
+  if (!box || !txt) return;
+  const cfg = getCloudConfig();
+  if (!cfg) { box.className = 'cloud-status'; txt.textContent = 'No conectado — la lista solo vive en este navegador.'; }
+  else {
+    box.className = 'cloud-status on';
+    let host = 'nube';
+    try { host = new URL(cfg.url).host; } catch {}
+    txt.textContent = 'Conectado ✓ — lista compartida (' + host + ')';
+  }
+  renderStats();
+}
+
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  } else { fallbackCopy(text, done); }
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch {}
+  ta.remove();
+}
+
+/* ================= puntos (estilo pointercrate) =================
+   El Top 1 recibe `topPoints` y cada puesto vale un % menos que el
+   anterior (caída por puesto), acercándose poco a poco a los puntos
+   mínimos sin clavarse en ellos:
+     puntos(pos) = mínimos + (Top1 − mínimos) · r^(pos−1)
+   Como en la demonlist real (su nº 1 vale 350,00 y su nº 2, 331,71):
+   con pocas downeadas los puestos valen parecido, y los puntos de un
+   puesto no cambian al añadir o quitar otras downeadas.            */
+function pointsFor(pos, n, s = state.settings) {
+  const top = Math.max(s.topPoints, 0);
+  const min = clampN(s.lastPoints, 0, top);
+  const r = clampN(parseFloat(s.decay) || 0.9, 0.5, 0.99);
+  return round2(min + (top - min) * Math.pow(r, Math.max(0, pos - 1)));
+}
+
+/* ================= ranking (stats viewer) ================= */
+function buildRanking() {
+  const n = state.downeadas.length;
+  const map = new Map();
+  state.downeadas.forEach((d, i) => {
+    const owner = (d.owner || '').trim();
+    if (!owner) return;
+    const key = owner.toLowerCase();
+    let e = map.get(key);
+    if (!e) { e = { display: owner, key, items: [] }; map.set(key, e); }
+    e.display = owner;
+    e.items.push({ id: d.id, name: d.name, video: d.video, desc: d.desc || '', images: d.images || [], pos: i + 1, pts: pointsFor(i + 1, n) });
+  });
+  const rows = [...map.values()];
+  rows.forEach(e => {
+    e.points = round2(e.items.reduce((a, x) => a + x.pts, 0));
+    e.best = Math.min(...e.items.map(x => x.pos));
+  });
+  rows.sort((a, b) =>
+    (b.points - a.points) ||
+    (a.best - b.best) ||
+    a.display.localeCompare(b.display, 'es')
+  );
+  let prevPts = null, rank = 0;
+  rows.forEach((e, i) => {
+    if (rank === 0 || e.points !== prevPts) rank = i + 1;
+    e.rank = rank;
+    prevPts = e.points;
+  });
+  return rows;
+}
+
+const medal = pos => (pos === 1 ? 'gold' : pos === 2 ? 'silver' : pos === 3 ? 'bronze' : '');
+
+const AVATAR_COLORS = ['#ff6b78', '#ff8a3d', '#f6c453', '#43d17f', '#4fc3f7', '#b388ff', '#ff7ab6'];
+function avatarHTML(name, cls = '') {
+  const n = String(name || '?').trim() || '?';
+  let h = 0;
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+  const c = AVATAR_COLORS[h % AVATAR_COLORS.length];
+  return '<span class="avatar ' + cls + '" style="background:' + c + '22;color:' + c + ';border:1.5px solid ' + c + '55">' + esc(n[0].toUpperCase()) + '</span>';
+}
+
+/* ================= iconos ================= */
+const ic = (d, w = 16) =>
+  '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+
+const SVG = {
+  up:    ic('<path d="M6 14l6-6 6 6"/>'),
+  down:  ic('<path d="M6 10l6 6 6-6"/>'),
+  edit:  ic('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'),
+  trash: ic('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>'),
+  plus:  ic('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  gear:  ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+  close: ic('<path d="M6 6l12 12"/><path d="M18 6L6 18"/>'),
+  search: ic('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'),
+  chev:  ic('<path d="M9 6l6 6-6 6"/>'),
+  chevLeft: ic('<path d="M15 6l-6 6 6 6"/>'),
+  dots:  '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg>',
+  play:  '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  logo:  '<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M6.5 10.5L12 16l5.5-5.5"/><path d="M5.5 20h13"/></svg>'
+};
+
+function injectIcons() {
+  $$('[data-icon]').forEach(el => { el.innerHTML = SVG[el.dataset.icon] || ''; });
+}
+
+/* ================= render ================= */
+function render() {
+  renderStats();
+  renderDowneadas();
+  renderRanking();
+}
+
+function renderStats() {
+  const n = state.downeadas.length;
+  const rows = buildRanking();
+  const total = round2(rows.reduce((a, e) => a + e.points, 0));
+  $('#chips').innerHTML =
+    '<span class="chip">📉 <b>' + n + '</b> ' + (n === 1 ? 'downeada' : 'downeadas') + '</span>' +
+    '<span class="chip">👤 <b>' + rows.length + '</b> ' + (rows.length === 1 ? 'downeador' : 'downeadores') + '</span>' +
+    '<span class="chip">💎 <b>' + total.toFixed(2) + '</b> pts repartidos</span>' +
+    '<button class="chip" id="chip-top">⚙ Top 1 = <b>' + state.settings.topPoints + '</b> pts</button>' +
+    (getCloudConfig() ? '<button class="chip" id="chip-cloud">☁️ <b>Compartida</b></button>' : '');
+  const chip = $('#chip-top');
+  if (chip) chip.addEventListener('click', openSettings);
+  const cloudChip = $('#chip-cloud');
+  if (cloudChip) cloudChip.addEventListener('click', openSettings);
+}
+
+function rowHTML(r, n) {
+  return '<li class="row" data-id="' + r.id + '" draggable="true">' +
+    '<span class="handle" title="Arrastra para mover">' + SVG.dots + '</span>' +
+    '<span class="rank-badge ' + medal(r.pos) + '">' + r.pos + '</span>' +
+    '<div class="row-main">' +
+      '<div class="row-name">' +
+        '<span class="name" title="' + esc(r.name) + '">' + esc(r.name) + '</span>' +
+        (r.video ? '<a class="link-chip" href="' + esc(r.video) + '" target="_blank" rel="noopener">' + SVG.play + ' vídeo</a>' : '') +
+        ((r.images || []).length
+          ? '<button class="img-chip" type="button" data-action="proof" title="Ver prueba (' + r.images.length + ' imagen' + (r.images.length === 1 ? '' : 'es') + ')"><img src="' + esc(r.images[0]) + '" alt="Prueba">' + (r.images.length > 1 ? '<span class="cnt">' + r.images.length + '</span>' : '') + '</button>'
+          : '') +
+      '</div>' +
+      '<div class="row-meta">' +
+        '<span>downeada por</span>' + avatarHTML(r.owner, 'xs') + '<b>' + esc(r.owner) + '</b>' +
+        (r.date ? '<span class="dot">·</span><span>' + esc(formatDate(r.date)) + '</span>' : '') +
+      '</div>' +
+      ((r.desc || '').trim() ? '<p class="desc" data-action="proof" title="Ver detalle completo">' + esc(r.desc.trim()) + '</p>' : '') +
+    '</div>' +
+    '<span class="points">' + r.pts.toFixed(2) + '<small>pts</small></span>' +
+    '<div class="actions">' +
+      '<button class="icon-btn" data-action="up" title="Subir puesto"' + (r.pos === 1 ? ' disabled' : '') + ' aria-label="Subir">' + SVG.up + '</button>' +
+      '<button class="icon-btn" data-action="down" title="Bajar puesto"' + (r.pos === n ? ' disabled' : '') + ' aria-label="Bajar">' + SVG.down + '</button>' +
+      '<button class="icon-btn" data-action="edit" title="Editar" aria-label="Editar">' + SVG.edit + '</button>' +
+      '<button class="icon-btn danger" data-action="delete" title="Eliminar" aria-label="Eliminar">' + SVG.trash + '</button>' +
+    '</div>' +
+  '</li>';
+}
+
+function renderDowneadas() {
+  const list = $('#downlist');
+  const n = state.downeadas.length;
+  const q = ($('#search').value || '').trim().toLowerCase();
+  const rows = state.downeadas.map((d, i) => ({ ...d, pos: i + 1, pts: pointsFor(i + 1, n) }));
+  const visible = q
+    ? rows.filter(r => r.name.toLowerCase().includes(q) || (r.owner || '').toLowerCase().includes(q))
+    : rows;
+  list.innerHTML = visible.map(r => rowHTML(r, n)).join('');
+  $('#empty-downeadas').hidden = n !== 0;
+  $('#no-results').hidden = !(q && visible.length === 0 && n > 0);
+}
+
+function renderRanking() {
+  const rows = buildRanking();
+  $('#ranking').innerHTML = rows.map(e =>
+    '<li class="row rank-row" data-key="' + esc(e.key) + '">' +
+      '<span class="rank-badge ' + medal(e.rank) + '">' + e.rank + '</span>' +
+      '<div class="row-main">' +
+        '<div class="row-name">' + avatarHTML(e.display) + '<span class="name" title="' + esc(e.display) + '">' + esc(e.display) + '</span></div>' +
+        '<div class="row-meta">' +
+          '<span>' + e.items.length + ' ' + (e.items.length === 1 ? 'downeada' : 'downeadas') + '</span>' +
+          '<span class="dot">·</span><span>mejor: <b>#' + e.best + '</b></span>' +
+        '</div>' +
+      '</div>' +
+      '<span class="points">' + e.points.toFixed(2) + '<small>pts</small></span>' +
+      '<span class="chev">' + SVG.chev + '</span>' +
+    '</li>'
+  ).join('');
+  $('#empty-ranking').hidden = rows.length > 0;
+}
+
+function flash(id) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector('.row[data-id="' + id + '"]');
+    if (!el) return;
+    el.classList.add('flash');
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setTimeout(() => el.classList.remove('flash'), 900);
+  });
+}
+
+/* ================= modales ================= */
+function openOverlay(sel) { $(sel).classList.add('open'); }
+function closeOverlay(sel) { $(sel).classList.remove('open'); }
+
+let editingId = null;
+let pendingOwner = '';
+let pendingImages = [];
+
+function renderFormThumbs() {
+  const box = $('#f-thumbs');
+  box.innerHTML = pendingImages.map((u, i) =>
+    '<div class="thumb"><img src="' + esc(u) + '" alt="Prueba">' +
+    '<button class="rm" type="button" data-idx="' + i + '" title="Quitar imagen" aria-label="Quitar imagen">✕</button></div>'
+  ).join('');
+  box.hidden = pendingImages.length === 0;
+}
+
+function processImageFile(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = () => {
+      const url = reader.result;
+      if (typeof url !== 'string' || !url.startsWith('data:')) { resolve(null); return; }
+      if (file.size < 300 * 1024) { resolve(url); return; } /* pequeña: se guarda tal cual */
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1600;
+        const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        } catch { resolve(url); }
+      };
+      img.onerror = () => resolve(url);
+      img.src = url;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderDownerChips() {
+  const box = $('#f-owner-slider');
+  const sel = pendingOwner.trim().toLowerCase();
+  box.innerHTML = DOWNERS.map(n =>
+    '<button type="button" class="downer-chip' + (n.toLowerCase() === sel ? ' active' : '') + '" data-owner="' + esc(n) + '">' + esc(n) + '</button>'
+  ).join('');
+}
+
+function openForm(id = null) {
+  editingId = id;
+  const d = id ? state.downeadas.find(x => x.id === id) : null;
+  $('#form-title').textContent = d ? 'Editar downeada' : 'Añadir downeada';
+  $('#f-submit').textContent = d ? 'Guardar cambios' : 'Añadir';
+  $('#f-name').value = d ? d.name : '';
+  $('#f-video').value = d ? (d.video || '') : '';
+  $('#f-date').value = d ? (d.date || '') : '';
+  $('#f-desc').value = d ? (d.desc || '') : '';
+  $('#f-pos').value = d ? String(state.downeadas.findIndex(x => x.id === id) + 1) : '';
+  $('#f-pos').max = String(state.downeadas.length + (d ? 0 : 1));
+  $('#f-name').classList.remove('invalid');
+  $('#f-owner-slider').classList.remove('invalid');
+  pendingOwner = d ? d.owner : '';
+  renderDownerChips();
+  pendingImages = d ? [...(d.images || [])] : [];
+  $('#f-images').value = '';
+  renderFormThumbs();
+  openOverlay('#overlay-form');
+  setTimeout(() => $('#f-name').focus(), 60);
+}
+
+let confirmCb = null;
+function openConfirm(title, msg, yesLabel, cb) {
+  $('#confirm-title').textContent = title;
+  $('#confirm-msg').textContent = msg;
+  $('#confirm-yes').textContent = yesLabel || 'Eliminar';
+  confirmCb = cb;
+  openOverlay('#overlay-confirm');
+}
+
+function openSettings() {
+  $('#s-top').value = state.settings.topPoints;
+  $('#s-last').value = state.settings.lastPoints;
+  $('#s-curve').value = state.settings.decay || '0.90';
+  $('#s-top').classList.remove('invalid');
+  const cfg = getCloudConfig();
+  $('#c-url').value = cfg ? cfg.url : '';
+  $('#c-key').value = cfg ? cfg.key : '';
+  $('#c-url').classList.remove('invalid');
+  $('#c-key').classList.remove('invalid');
+  updateCloudStatus();
+  updatePreview();
+  updateStorageInfo();
+  openOverlay('#overlay-settings');
+}
+
+function updateStorageInfo() {
+  let bytes = 0;
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) bytes = new Blob([raw]).size;
+  } catch {}
+  const el = $('#storage-info');
+  if (el) el.textContent = 'Almacenamiento usado: ' +
+    (bytes === 0 ? '0 KB' : bytes >= 1048576
+      ? (bytes / 1048576).toFixed(1) + ' MB'
+      : Math.round(bytes / 1024) + ' KB') +
+    ' (las imágenes cuentan aquí).';
+}
+
+function updatePreview() {
+  const topRaw = parseFloat($('#s-top').value);
+  const top = isNaN(topRaw) ? DEFAULT_SETTINGS.topPoints : Math.max(topRaw, 0);
+  const lastRaw = parseFloat($('#s-last').value);
+  const last = isNaN(lastRaw) ? DEFAULT_SETTINGS.lastPoints : clampN(lastRaw, 0, top);
+  const s = { topPoints: top, lastPoints: last, decay: $('#s-curve').value };
+  const parts = [];
+  for (let p = 1; p <= 8; p++) parts.push('#' + p + ' <b>' + pointsFor(p, 0, s).toFixed(2) + '</b>');
+  parts.push('… mín <b>' + last.toFixed(2) + '</b>');
+  $('#s-preview').innerHTML = parts.map(p => '<span class="pv">' + p + '</span>').join('');
+  $('#s-preview-note').textContent = 'Vista previa de los puestos (valen igual con 2 o 50 downeadas):';
+}
+
+function openDetail(key) {
+  const e = buildRanking().find(r => r.key === key);
+  if (!e) return;
+  const items = [...e.items].sort((a, b) => a.pos - b.pos);
+  $('#player-content').innerHTML =
+    '<div class="player-head">' +
+      '<span class="rank-badge ' + medal(e.rank) + '">' + e.rank + '</span>' +
+      avatarHTML(e.display, 'lg') +
+      '<div class="player-info">' +
+        '<div class="player-name">' + esc(e.display) + '</div>' +
+        '<div class="player-sub">' + items.length + ' ' + (items.length === 1 ? 'downeada' : 'downeadas') + ' · mejor: #' + e.best + '</div>' +
+      '</div>' +
+      '<div class="player-pts">' + e.points.toFixed(2) + '<small>pts</small></div>' +
+    '</div>' +
+    '<ol class="player-list">' +
+      items.map(it => {
+        const itDesc = (it.desc || '').trim();
+        const itImgs = it.images || [];
+        const hasProof = !!(itDesc || itImgs.length);
+        return '<li' + (hasProof ? ' data-proof="' + it.id + '" title="Ver prueba y descripción"' : '') + '>' +
+          '<span class="rank-badge sm ' + medal(it.pos) + '">' + it.pos + '</span>' +
+          '<div class="pl-main">' +
+            '<div class="pl-title-row">' +
+              '<span>' + esc(it.name) + '</span>' +
+              (it.video ? '<a class="link-chip" href="' + esc(it.video) + '" target="_blank" rel="noopener">' + SVG.play + ' vídeo</a>' : '') +
+              (itImgs.length ? '<button class="img-chip sm" type="button" data-proof="' + it.id + '" title="Ver prueba"><img src="' + esc(itImgs[0]) + '" alt="Prueba"></button>' : '') +
+            '</div>' +
+            (itDesc ? '<span class="pl-desc">' + esc(itDesc) + '</span>' : '') +
+          '</div>' +
+          '<span class="pl-pts">' + it.pts.toFixed(2) + ' pts</span>' +
+        '</li>';
+      }).join('') +
+    '</ol>';
+  openOverlay('#overlay-player');
+}
+
+/* ================= prueba: imágenes + descripción ================= */
+let proofState = { id: null, index: 0 };
+
+function openProof(id) {
+  const d = state.downeadas.find(x => x.id === id);
+  if (!d) return;
+  const imgs = d.images || [];
+  const desc = (d.desc || '').trim();
+  if (!imgs.length && !desc) { toast('Esta downeada no tiene prueba ni descripción'); return; }
+  proofState = { id, index: 0 };
+  $('#proof-title').textContent = d.name;
+  const descEl = $('#proof-desc');
+  descEl.textContent = desc;
+  descEl.hidden = !desc;
+  $('#proof-media').hidden = !imgs.length;
+  renderProof();
+  openOverlay('#overlay-proof');
+}
+
+function renderProof() {
+  const d = state.downeadas.find(x => x.id === proofState.id);
+  if (!d) return;
+  const imgs = d.images || [];
+  if (!imgs.length) { $('#proof-count').hidden = true; $('#proof-thumbs').hidden = true; return; }
+  const i = clampN(proofState.index, 0, imgs.length - 1);
+  proofState.index = i;
+  $('#proof-img').src = imgs[i];
+  const many = imgs.length > 1;
+  $('#proof-count').textContent = (i + 1) + ' / ' + imgs.length;
+  $('#proof-count').hidden = !many;
+  $$('.proof-nav').forEach(b => { b.hidden = !many; });
+  $('#proof-thumbs').innerHTML = imgs.map((u, k) =>
+    '<button class="pthumb' + (k === i ? ' active' : '') + '" type="button" data-pidx="' + k + '" aria-label="Imagen ' + (k + 1) + '"><img src="' + esc(u) + '" alt=""></button>'
+  ).join('');
+  $('#proof-thumbs').hidden = !many;
+}
+
+function proofNav(delta) {
+  const d = state.downeadas.find(x => x.id === proofState.id);
+  if (!d) return;
+  const n = (d.images || []).length;
+  if (n < 2) return;
+  proofState.index = (proofState.index + delta + n) % n;
+  renderProof();
+}
+
+/* ================= acciones ================= */
+function moveBy(id, delta) {
+  const from = state.downeadas.findIndex(d => d.id === id);
+  if (from < 0) return;
+  const [item] = state.downeadas.splice(from, 1);
+  const at = clampN(delta < 0 ? from - 1 : from + 1, 0, state.downeadas.length);
+  state.downeadas.splice(at, 0, item);
+  saveState(); render(); flash(id);
+}
+
+function moveToPosition(id, pos) {
+  const from = state.downeadas.findIndex(d => d.id === id);
+  if (from < 0) return;
+  const p = clampN(pos, 1, state.downeadas.length);
+  const [item] = state.downeadas.splice(from, 1);
+  state.downeadas.splice(p - 1, 0, item);
+}
+
+function askDelete(id) {
+  const d = state.downeadas.find(x => x.id === id);
+  if (!d) return;
+  openConfirm(
+    'Eliminar downeada',
+    '¿Quieres eliminar «' + d.name + '» de la downlist? Los puntos y el ranking se recalcularán.',
+    'Eliminar',
+    () => {
+      state.downeadas = state.downeadas.filter(x => x.id !== id);
+      saveState(); render();
+      toast('Downeada eliminada');
+    }
+  );
+}
+
+function loadDemo() {
+  const demoImg = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270">' +
+    '<rect width="480" height="270" rx="14" fill="#171b27"/>' +
+    '<rect x="10" y="10" width="460" height="250" rx="10" fill="none" stroke="#ff4655" stroke-width="2" stroke-dasharray="9 7"/>' +
+    '<text x="240" y="130" font-family="Arial, sans-serif" font-size="23" font-weight="bold" fill="#eaedf5" text-anchor="middle">Prueba de ejemplo</text>' +
+    '<text x="240" y="162" font-family="Arial, sans-serif" font-size="15" fill="#8b93ac" text-anchor="middle">cambia esta imagen por tu captura real</text>' +
+    '</svg>'
+  );
+  const d = (name, owner, date, desc, images) =>
+    ({ id: uid(), name, owner, video: '', date, desc: desc || '', images: images || [] });
+  state.downeadas = [
+    d('Cataclismo Estelar',   'Andreutale', '2026-11-02', 'Nerfeo el triple del wave y quitó dos clicks del final: bajó muchísimo.', [demoImg]),
+    d('Vórtice Carmesí',      'Robert',     '2026-11-18', 'El creador confirmó el down en Discord.', []),
+    d('Baile del Fuego Fatuo','Andreutale', '2026-11-25', '', []),
+    d('Neón Catastrófico',    'Hassel',     '2026-12-03', 'Down leve: solo nerfearon la parte de la nave.', []),
+    d('Sangre en la Mina',    'Robert',     '2026-12-08', '', []),
+    d('Duelo de Duplicatas',  'Jordi',      '2026-12-12', '', []),
+    d('Fiesta del Fail',      'Hassel',     '2026-12-19', '', []),
+    d('Caos Absoluto',        'David',      '2026-12-27', 'Down enorme: ahora es mucho más fácil.', [])
+  ];
+  saveState(); render();
+  toast('Datos de ejemplo cargados');
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'downlist-backup.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+  toast('Datos exportados');
+}
+
+function resetAll() {
+  state = { settings: { ...DEFAULT_SETTINGS }, downeadas: [] };
+  saveState(); render();
+  closeOverlay('#overlay-settings');
+  toast('Datos borrados');
+}
+
+/* ================= toasts ================= */
+function toast(msg, type = 'ok') {
+  const box = $('#toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' error' : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 250);
+  }, 2400);
+}
+
+/* ================= pestañas ================= */
+function selectTab(name) {
+  $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  $('#tab-downeadas').hidden = name !== 'downeadas';
+  $('#tab-ranking').hidden = name !== 'ranking';
+}
+
+/* ================= eventos ================= */
+injectIcons();
+
+$$('.tab-btn').forEach(btn => btn.addEventListener('click', () => selectTab(btn.dataset.tab)));
+
+$('#btn-add').addEventListener('click', () => openForm());
+$('#btn-add-first').addEventListener('click', () => openForm());
+$('#btn-demo').addEventListener('click', loadDemo);
+$('#btn-settings').addEventListener('click', openSettings);
+$('#btn-go-downeadas').addEventListener('click', () => selectTab('downeadas'));
+$('#search').addEventListener('input', renderDowneadas);
+
+/* clicks en la lista de downeadas (delegación) */
+$('#downlist').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const btn = e.target.closest('[data-action]');
+  const row = e.target.closest('.row');
+  if (!btn || !row) return;
+  const id = row.dataset.id;
+  const action = btn.dataset.action;
+  if (action === 'up') moveBy(id, -1);
+  else if (action === 'down') moveBy(id, 1);
+  else if (action === 'edit') openForm(id);
+  else if (action === 'delete') askDelete(id);
+  else if (action === 'proof') openProof(id);
+});
+
+/* clicks en el ranking → detalle del downeador */
+$('#ranking').addEventListener('click', e => {
+  const row = e.target.closest('.rank-row');
+  if (row) openDetail(row.dataset.key);
+});
+
+/* clicks en el desglose → prueba de esa downeada */
+$('#player-content').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const t = e.target.closest('[data-proof]');
+  if (t) openProof(t.dataset.proof);
+});
+
+/* formulario añadir/editar */
+$('#entry-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const nameEl = $('#f-name');
+  const name = nameEl.value.trim();
+  const owner = pendingOwner.trim();
+  nameEl.classList.toggle('invalid', !name);
+  $('#f-owner-slider').classList.toggle('invalid', !owner);
+  if (!name || !owner) { toast('Pon el nombre de la downeada y elige un downeador', 'error'); return; }
+
+  const data = {
+    name,
+    owner,
+    video: normalizeUrl($('#f-video').value),
+    date: $('#f-date').value || '',
+    desc: $('#f-desc').value.trim(),
+    images: pendingImages.slice()
+  };
+  const posRaw = parseInt($('#f-pos').value, 10);
+  const hasPos = $('#f-pos').value.trim() !== '' && !isNaN(posRaw);
+
+  if (editingId) {
+    const d = state.downeadas.find(x => x.id === editingId);
+    if (!d) { closeOverlay('#overlay-form'); return; }
+    Object.assign(d, data);
+    if (hasPos) moveToPosition(d.id, posRaw);
+    saveState(); render(); flash(d.id);
+    toast('Downeada actualizada');
+  } else {
+    const entry = { id: uid(), ...data };
+    if (hasPos) state.downeadas.splice(clampN(posRaw, 1, state.downeadas.length + 1) - 1, 0, entry);
+    else state.downeadas.push(entry);
+    saveState(); render(); flash(entry.id);
+    toast('Downeada añadida');
+  }
+  pendingImages = [];
+  closeOverlay('#overlay-form');
+});
+
+/* confirmar */
+$('#confirm-yes').addEventListener('click', () => {
+  closeOverlay('#overlay-confirm');
+  const cb = confirmCb;
+  confirmCb = null;
+  if (cb) cb();
+});
+
+/* ajustes */
+$('#overlay-settings').addEventListener('input', updatePreview);
+$('#settings-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const topRaw = parseFloat($('#s-top').value);
+  if (isNaN(topRaw) || topRaw < 0) {
+    $('#s-top').classList.add('invalid');
+    toast('Los puntos del Top 1 no son válidos', 'error');
+    return;
+  }
+  const top = round2(topRaw);
+  const lastRaw = parseFloat($('#s-last').value);
+  const last = round2(isNaN(lastRaw) ? 0 : clampN(lastRaw, 0, top));
+  state.settings = { topPoints: top, lastPoints: last, decay: $('#s-curve').value };
+  saveState(); render();
+  closeOverlay('#overlay-settings');
+  toast('Ajustes guardados');
+});
+
+/* sincronización en la nube */
+$('#btn-cloud-save').addEventListener('click', async () => {
+  const urlEl = $('#c-url'), keyEl = $('#c-key');
+  const url = urlEl.value.trim().replace(/\/+$/, '');
+  const key = keyEl.value.trim();
+  urlEl.classList.toggle('invalid', !/^https?:\/\/.+/i.test(url));
+  keyEl.classList.toggle('invalid', key.length < 20);
+  if (urlEl.classList.contains('invalid') || keyEl.classList.contains('invalid')) {
+    toast('Revisa la URL del proyecto (https://….supabase.co) y la clave anónima', 'error');
+    return;
+  }
+  setCloudConfig({ url, key });
+  updateCloudStatus();
+  await cloudSyncOnLoad();
+});
+$('#btn-cloud-link').addEventListener('click', () => {
+  const cfg = getCloudConfig();
+  if (!cfg) { toast('Primero conecta la sincronización en la nube', 'error'); return; }
+  const link = location.origin + location.pathname + '#c=' + b64urlEncode(JSON.stringify(cfg));
+  copyText(link, 'Enlace para tus colegas copiado ✓');
+  if (!isHosted()) toast('Aviso: estás en un archivo local — genera el enlace desde la página publicada', 'error');
+});
+$('#btn-cloud-off').addEventListener('click', () => openConfirm(
+  'Desconectar la nube',
+  'Tu lista dejará de sincronizarse con la de tus colegas. Se conserva la copia de este navegador.',
+  'Desconectar',
+  () => { clearCloudConfig(); updateCloudStatus(); toast('Sincronización desconectada'); }
+));
+
+$('#btn-export').addEventListener('click', exportData);
+$('#btn-import').addEventListener('click', () => $('#import-file').click());
+$('#btn-reset').addEventListener('click', () => openConfirm(
+  'Borrar todos los datos',
+  'Se eliminarán todas las downeadas y los ajustes volverán a los valores por defecto. Si quieres conservarlos, exporta los datos antes.',
+  'Borrar todo',
+  resetAll
+));
+
+$('#import-file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  file.text().then(text => {
+    const data = JSON.parse(text);
+    const arr = Array.isArray(data) ? data : data.downeadas;
+    if (!Array.isArray(arr)) throw new Error('formato');
+    state.downeadas = arr.map(normalizeEntry);
+    if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+    saveState(); render();
+    closeOverlay('#overlay-settings');
+    toast('Importadas ' + state.downeadas.length + ' downeadas');
+  }).catch(() => toast('El archivo no es válido', 'error'));
+  e.target.value = '';
+});
+
+/* imágenes de prueba en el formulario */
+$('#btn-add-img').addEventListener('click', () => $('#f-images').click());
+$('#f-images').addEventListener('change', async e => {
+  const files = [...e.target.files].filter(f => f.type && f.type.startsWith('image/'));
+  e.target.value = '';
+  if (!files.length) return;
+  const MAX_IMG = 8;
+  const room = MAX_IMG - pendingImages.length;
+  if (room <= 0) { toast('Máximo ' + MAX_IMG + ' imágenes por downeada', 'error'); return; }
+  const use = files.slice(0, room);
+  const urls = (await Promise.all(use.map(processImageFile))).filter(Boolean);
+  pendingImages.push(...urls);
+  if (files.length > room) toast('Solo se añadieron ' + room + ' imágenes (máximo ' + MAX_IMG + ')', 'error');
+  renderFormThumbs();
+});
+$('#f-thumbs').addEventListener('click', e => {
+  const rm = e.target.closest('.rm');
+  if (!rm) return;
+  pendingImages.splice(parseInt(rm.dataset.idx, 10) || 0, 1);
+  renderFormThumbs();
+});
+
+/* selector de downeador */
+$('#f-owner-slider').addEventListener('click', e => {
+  const chip = e.target.closest('.downer-chip');
+  if (!chip) return;
+  pendingOwner = chip.dataset.owner;
+  renderDownerChips();
+  $('#f-owner-slider').classList.remove('invalid');
+});
+
+/* visor de prueba */
+$$('.proof-nav').forEach(b => b.addEventListener('click', () => proofNav(b.dataset.dir === 'prev' ? -1 : 1)));
+$('#proof-thumbs').addEventListener('click', e => {
+  const t = e.target.closest('.pthumb');
+  if (!t) return;
+  proofState.index = parseInt(t.dataset.pidx, 10) || 0;
+  renderProof();
+});
+
+/* cerrar modales: botones, fondo y Escape */
+document.addEventListener('click', e => {
+  const closer = e.target.closest('[data-close]');
+  if (closer) {
+    const ov = closer.closest('.overlay');
+    if (ov) ov.classList.remove('open');
+  }
+});
+$$('.overlay').forEach(ov => ov.addEventListener('mousedown', e => {
+  if (e.target === ov) ov.classList.remove('open');
+}));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const ov = $('.overlay.open');
+    if (ov) ov.classList.remove('open');
+  }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if ($('#overlay-proof').classList.contains('open')) {
+      proofNav(e.key === 'ArrowLeft' ? -1 : 1);
+    }
+  }
+});
+
+/* ================= drag & drop ================= */
+let dragId = null;
+let dropInfo = null;
+const dndList = $('#downlist');
+
+function clearDropMarks() {
+  $$('.row', dndList).forEach(r => r.classList.remove('drop-above', 'drop-below'));
+}
+
+dndList.addEventListener('dragstart', e => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  dragId = row.dataset.id;
+  row.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', dragId); } catch {}
+});
+
+dndList.addEventListener('dragend', () => {
+  dragId = null;
+  dropInfo = null;
+  clearDropMarks();
+  $$('.row', dndList).forEach(r => r.classList.remove('dragging'));
+});
+
+dndList.addEventListener('dragover', e => {
+  if (!dragId) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const rows = $$('.row', dndList).filter(r => r.dataset.id !== dragId);
+  clearDropMarks();
+  let target = null;
+  for (const r of rows) {
+    const b = r.getBoundingClientRect();
+    if (e.clientY < b.top + b.height / 2) { target = r; break; }
+  }
+  if (target) {
+    target.classList.add('drop-above');
+    dropInfo = { id: target.dataset.id, above: true };
+  } else if (rows.length) {
+    rows[rows.length - 1].classList.add('drop-below');
+    dropInfo = { id: rows[rows.length - 1].dataset.id, above: false };
+  } else {
+    dropInfo = null;
+  }
+});
+
+dndList.addEventListener('drop', e => {
+  e.preventDefault();
+  if (!dragId || !dropInfo) { dragId = null; dropInfo = null; return; }
+  const targetId = dropInfo.id;
+  const above = dropInfo.above;
+  const movedId = dragId;
+  dragId = null;
+  dropInfo = null;
+  const from = state.downeadas.findIndex(d => d.id === movedId);
+  const t = state.downeadas.findIndex(d => d.id === targetId);
+  if (from < 0 || t < 0) return;
+  let insertAt;
+  if (above) insertAt = from < t ? t - 1 : t;
+  else insertAt = from < t ? t : t + 1;
+  const [item] = state.downeadas.splice(from, 1);
+  state.downeadas.splice(insertAt, 0, item);
+  saveState(); render(); flash(movedId);
+});
+
+/* ================= arranque ================= */
+(function boot() {
+  /* enlace de conexión compartido por un colega: #c=… */
+  if (location.hash.startsWith('#c=')) {
+    const cfg = decodeConnectionLink(location.hash);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    if (cfg) { setCloudConfig(cfg); toast('Conectado a la downlist compartida ☁️'); }
+    else toast('El enlace de conexión no es válido', 'error');
+  }
+  render();
+  cloudSyncOnLoad();
+  /* al volver a la pestaña, bajamos los cambios de los demás */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') cloudPullIfStale();
+  });
+})();
+</script>
+</body>
+</html>
