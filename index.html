@@ -440,19 +440,60 @@
   .cloud-box .field { margin-bottom: 10px; }
   .cloud-box .hint { margin-top: 10px; }
 
+  /* ---------- registro de actividad ---------- */
+  .loglist { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .log-row {
+    display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 14px; font-size: 13.5px;
+  }
+  .log-ico { flex: none; }
+  .log-msg { flex: 1; min-width: 0; color: #c6cdde; word-break: break-word; }
+  .log-date { flex: none; color: var(--muted-2); font-size: 11.5px; font-variant-numeric: tabular-nums; margin-left: auto; }
+  .log-row.clickable { cursor: pointer; }
+  .log-row.clickable:hover { border-color: #363f63; }
+  .log-sec { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .log-sec h3 {
+    font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: .6px;
+  }
+  .log-mini { list-style: none; display: flex; flex-direction: column; }
+  .log-mini li {
+    display: flex; gap: 10px; align-items: baseline;
+    font-size: 12.5px; color: #c6cdde; padding: 5px 0;
+    border-bottom: 1px dashed rgba(42, 49, 73, .5);
+  }
+  .log-mini li:last-child { border-bottom: 0; }
+  .log-mini .lm-msg { flex: 1; min-width: 0; word-break: break-word; }
+  .log-mini .lm-date { flex: none; color: var(--muted-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+
   /* ---------- responsive ---------- */
   @media (max-width: 680px) {
-    .app { padding: 20px 14px 60px; }
-    h1 { font-size: 26px; }
-    .logo { width: 46px; height: 46px; }
+    .app { padding: 18px 12px 60px; }
+    h1 { font-size: 25px; }
+    .logo { width: 44px; height: 44px; border-radius: 12px; }
+    .tagline { font-size: 12px; }
+    .site-header { gap: 12px; }
+    .chips { gap: 8px; margin: 16px 0 14px; }
+    .chip { font-size: 12.5px; padding: 6px 11px; }
     .tabs { width: 100%; }
-    .tab-btn { flex: 1; padding: 9px 10px; }
-    .row { flex-wrap: wrap; }
+    .tab-btn { flex: 1; padding: 9px 2px; font-size: 12.5px; }
+    .toolbar { gap: 8px; }
+    .list-head { display: none; }
+    .row { flex-wrap: wrap; gap: 10px; padding: 11px 12px; border-radius: 12px; }
     .handle { display: none; }
-    .actions { order: 10; width: 100%; justify-content: flex-end; margin-top: 6px; }
-    .points { min-width: 72px; font-size: 16.5px; }
-    .sp-pts { min-width: 106px; }
+    .rank-badge { width: 36px; height: 36px; font-size: 14px; border-radius: 10px; }
+    .name { white-space: normal; overflow: visible; word-break: break-word; }
+    .row-name { flex-wrap: wrap; row-gap: 6px; }
+    .row-meta { font-size: 12px; gap: 6px; }
+    .desc { font-size: 12.5px; -webkit-line-clamp: 3; line-clamp: 3; }
+    .points { min-width: 70px; font-size: 16px; }
+    .points small { display: none; }
+    .actions { order: 10; width: 100%; justify-content: flex-end; margin-top: 4px; }
+    .icon-btn { width: 38px; height: 38px; }
+    .chev { display: none; }
     .grid-2 { grid-template-columns: 1fr; }
+    .log-row { padding: 8px 11px; }
   }
 </style>
 </head>
@@ -473,6 +514,7 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="downeadas">📉 Downeadas</button>
     <button class="tab-btn" data-tab="ranking">🏆 Ranking de Downs</button>
+    <button class="tab-btn" data-tab="logs">📜 Registro</button>
   </nav>
 
   <!-- ============ PESTAÑA: DOWNeadas ============ -->
@@ -517,6 +559,19 @@
       <p>Cada downeador suma los puntos de las downeadas que tiene en la lista.<br>Añade downeadas y el ranking se calculará solo.</p>
       <div class="empty-actions">
         <button class="btn-ghost" id="btn-go-downeadas">Ir a Downeadas →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PESTAÑA: REGISTRO ============ -->
+  <section id="tab-logs" hidden>
+    <ol class="loglist" id="loglist"></ol>
+    <div class="empty" id="empty-logs" hidden>
+      <div class="big">📜</div>
+      <h3>Todavía no hay movimientos</h3>
+      <p>Cuando alguien añada, mueva, edite o elimine una downeada,<br>quedará registrado aquí con su fecha y hora.</p>
+      <div class="empty-actions">
+        <button class="btn-ghost" id="btn-go-downeadas-logs">Ir a Downeadas →</button>
       </div>
     </div>
   </section>
@@ -687,6 +742,10 @@
       </div>
       <p class="proof-count" id="proof-count"></p>
       <div class="proof-thumbs" id="proof-thumbs"></div>
+      <div class="log-sec">
+        <h3>🕘 Historial de esta downeada</h3>
+        <ol class="log-mini" id="proof-history"></ol>
+      </div>
     </div>
   </div>
 </div>
@@ -756,17 +815,20 @@ function normalizeEntry(x) {
   };
 }
 
+const normalizeLogs = arr => (Array.isArray(arr) ? arr.filter(l => l && l.t && l.msg) : []).slice(-200);
+
 function loadState() {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return { settings: { ...DEFAULT_SETTINGS }, downeadas: [] };
+    if (!raw) return { settings: { ...DEFAULT_SETTINGS }, downeadas: [], logs: [] };
     const data = JSON.parse(raw);
     return {
       settings: { ...DEFAULT_SETTINGS, ...(data && data.settings) },
-      downeadas: (Array.isArray(data && data.downeadas) ? data.downeadas : []).map(normalizeEntry)
+      downeadas: (Array.isArray(data && data.downeadas) ? data.downeadas : []).map(normalizeEntry),
+      logs: normalizeLogs(data && data.logs)
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, downeadas: [] };
+    return { settings: { ...DEFAULT_SETTINGS }, downeadas: [], logs: [] };
   }
 }
 
@@ -868,7 +930,8 @@ async function cloudPush() {
 function cloudToState(cloud) {
   return {
     settings: { ...DEFAULT_SETTINGS, ...(cloud.settings || {}) },
-    downeadas: (Array.isArray(cloud.downeadas) ? cloud.downeadas : []).map(normalizeEntry)
+    downeadas: (Array.isArray(cloud.downeadas) ? cloud.downeadas : []).map(normalizeEntry),
+    logs: normalizeLogs(cloud.logs)
   };
 }
 
@@ -957,6 +1020,23 @@ function fallbackCopy(text, done) {
   ta.remove();
 }
 
+/* ================= registro de actividad ================= */
+function logEvent(type, entryId, name, msg) {
+  if (!Array.isArray(state.logs)) state.logs = [];
+  state.logs.push({ id: uid(), t: new Date().toISOString(), type, entryId: entryId || null, name: name || '', msg });
+  if (state.logs.length > 200) state.logs = state.logs.slice(-200);
+}
+
+function formatLogDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const hoy = new Date();
+  const ops = d.getFullYear() === hoy.getFullYear()
+    ? { day: 'numeric', month: 'short' }
+    : { day: 'numeric', month: 'short', year: 'numeric' };
+  return d.toLocaleDateString('es-ES', ops) + ', ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+}
+
 /* ================= puntos (estilo pointercrate) =================
    El Top 1 recibe `topPoints` y cada puesto vale un % menos que el
    anterior (caída por puesto), acercándose poco a poco a los puntos
@@ -1030,6 +1110,7 @@ const SVG = {
   search: ic('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'),
   chev:  ic('<path d="M9 6l6 6-6 6"/>'),
   chevLeft: ic('<path d="M15 6l-6 6 6 6"/>'),
+  clock: ic('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
   dots:  '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg>',
   play:  '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
   logo:  '<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M6.5 10.5L12 16l5.5-5.5"/><path d="M5.5 20h13"/></svg>'
@@ -1044,6 +1125,7 @@ function render() {
   renderStats();
   renderDowneadas();
   renderRanking();
+  renderLogs();
 }
 
 function renderStats() {
@@ -1084,6 +1166,7 @@ function rowHTML(r, n) {
     '<div class="actions">' +
       '<button class="icon-btn" data-action="up" title="Subir puesto"' + (r.pos === 1 ? ' disabled' : '') + ' aria-label="Subir">' + SVG.up + '</button>' +
       '<button class="icon-btn" data-action="down" title="Bajar puesto"' + (r.pos === n ? ' disabled' : '') + ' aria-label="Bajar">' + SVG.down + '</button>' +
+      '<button class="icon-btn" data-action="proof" title="Detalle e historial" aria-label="Detalle e historial">' + SVG.clock + '</button>' +
       '<button class="icon-btn" data-action="edit" title="Editar" aria-label="Editar">' + SVG.edit + '</button>' +
       '<button class="icon-btn danger" data-action="delete" title="Eliminar" aria-label="Eliminar">' + SVG.trash + '</button>' +
     '</div>' +
@@ -1120,6 +1203,23 @@ function renderRanking() {
     '</li>'
   ).join('');
   $('#empty-ranking').hidden = rows.length > 0;
+}
+
+function renderLogs() {
+  const list = $('#loglist');
+  if (!list) return;
+  const ICO = { move: '⇅', add: '➕', remove: '🗑️', edit: '✏️', settings: '⚙️', system: '☁️' };
+  const logs = [...(state.logs || [])].reverse();
+  list.innerHTML = logs.map(l => {
+    const existe = l.entryId && state.downeadas.some(d => d.id === l.entryId);
+    return '<li class="log-row' + (existe ? ' clickable' : '') + '"' + (existe ? ' data-proof="' + esc(l.entryId) + '" title="Ver downeada"' : '') + '>' +
+      '<span class="log-ico">' + (ICO[l.type] || '•') + '</span>' +
+      '<span class="log-msg">' + esc(l.msg) + '</span>' +
+      '<span class="log-date">' + esc(formatLogDate(l.t)) + '</span>' +
+    '</li>';
+  }).join('');
+  const empty = $('#empty-logs');
+  if (empty) empty.hidden = logs.length > 0;
 }
 
 function flash(id) {
@@ -1303,7 +1403,6 @@ function openProof(id) {
   if (!d) return;
   const imgs = d.images || [];
   const desc = (d.desc || '').trim();
-  if (!imgs.length && !desc) { toast('Esta downeada no tiene prueba ni descripción'); return; }
   proofState = { id, index: 0 };
   $('#proof-title').textContent = d.name;
   const descEl = $('#proof-desc');
@@ -1311,6 +1410,10 @@ function openProof(id) {
   descEl.hidden = !desc;
   $('#proof-media').hidden = !imgs.length;
   renderProof();
+  const hist = (state.logs || []).filter(l => l.entryId === id).slice(-30).reverse();
+  $('#proof-history').innerHTML = hist.length
+    ? hist.map(l => '<li><span class="lm-msg">' + esc(l.msg) + '</span><span class="lm-date">' + esc(formatLogDate(l.t)) + '</span></li>').join('')
+    : '<li><span class="lm-msg" style="color:var(--muted)">Sin cambios registrados todavía</span></li>';
   openOverlay('#overlay-proof');
 }
 
@@ -1348,6 +1451,7 @@ function moveBy(id, delta) {
   const [item] = state.downeadas.splice(from, 1);
   const at = clampN(delta < 0 ? from - 1 : from + 1, 0, state.downeadas.length);
   state.downeadas.splice(at, 0, item);
+  if (at !== from) logEvent('move', id, item.name, '«' + item.name + '» #' + (from + 1) + ' → #' + (at + 1));
   saveState(); render(); flash(id);
 }
 
@@ -1367,7 +1471,9 @@ function askDelete(id) {
     '¿Quieres eliminar «' + d.name + '» de la downlist? Los puntos y el ranking se recalcularán.',
     'Eliminar',
     () => {
+      const pos = state.downeadas.findIndex(x => x.id === id) + 1;
       state.downeadas = state.downeadas.filter(x => x.id !== id);
+      logEvent('remove', null, d.name, '«' + d.name + '» eliminada (estaba en #' + pos + ')');
       saveState(); render();
       toast('Downeada eliminada');
     }
@@ -1395,6 +1501,15 @@ function loadDemo() {
     d('Fiesta del Fail',      'Hassel',     '2026-12-19', '', []),
     d('Caos Absoluto',        'David',      '2026-12-27', 'Down enorme: ahora es mucho más fácil.', [])
   ];
+  const L = (t, type, entry, msg) => ({ id: uid(), t, type, entryId: entry ? entry.id : null, name: entry ? entry.name : '', msg });
+  state.logs = state.downeadas.map((e, i) =>
+    L(e.date + 'T19:00:00', 'add', e, '«' + e.name + '» añadida en #' + (i + 1) + ' (downeada por ' + e.owner + ')')
+  );
+  const vortice = state.downeadas.find(x => x.name === 'Vórtice Carmesí');
+  if (vortice) {
+    state.logs.push(L('2026-12-28T21:10:00', 'move', vortice, '«Vórtice Carmesí» #2 → #1'));
+    state.logs.push(L('2026-12-29T12:45:00', 'move', vortice, '«Vórtice Carmesí» #1 → #2'));
+  }
   saveState(); render();
   toast('Datos de ejemplo cargados');
 }
@@ -1410,7 +1525,8 @@ function exportData() {
 }
 
 function resetAll() {
-  state = { settings: { ...DEFAULT_SETTINGS }, downeadas: [] };
+  state = { settings: { ...DEFAULT_SETTINGS }, downeadas: [], logs: [] };
+  logEvent('system', null, '', 'Downlist borrada por completo');
   saveState(); render();
   closeOverlay('#overlay-settings');
   toast('Datos borrados');
@@ -1435,6 +1551,7 @@ function selectTab(name) {
   $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   $('#tab-downeadas').hidden = name !== 'downeadas';
   $('#tab-ranking').hidden = name !== 'ranking';
+  $('#tab-logs').hidden = name !== 'logs';
 }
 
 /* ================= eventos ================= */
@@ -1447,6 +1564,7 @@ $('#btn-add-first').addEventListener('click', () => openForm());
 $('#btn-demo').addEventListener('click', loadDemo);
 $('#btn-settings').addEventListener('click', openSettings);
 $('#btn-go-downeadas').addEventListener('click', () => selectTab('downeadas'));
+$('#btn-go-downeadas-logs').addEventListener('click', () => selectTab('downeadas'));
 $('#search').addEventListener('input', renderDowneadas);
 
 /* clicks en la lista de downeadas (delegación) */
@@ -1477,6 +1595,12 @@ $('#player-content').addEventListener('click', e => {
   if (t) openProof(t.dataset.proof);
 });
 
+/* clicks en el registro → detalle de esa downeada */
+$('#loglist').addEventListener('click', e => {
+  const t = e.target.closest('[data-proof]');
+  if (t) openProof(t.dataset.proof);
+});
+
 /* formulario añadir/editar */
 $('#entry-form').addEventListener('submit', e => {
   e.preventDefault();
@@ -1501,14 +1625,26 @@ $('#entry-form').addEventListener('submit', e => {
   if (editingId) {
     const d = state.downeadas.find(x => x.id === editingId);
     if (!d) { closeOverlay('#overlay-form'); return; }
+    const cambios = [];
+    if (d.name !== data.name) cambios.push('nombre: «' + d.name + '» → «' + data.name + '»');
+    if ((d.owner || '') !== data.owner) cambios.push('downeada por ' + d.owner + ' → ' + data.owner);
+    if ((d.desc || '') !== data.desc) cambios.push('descripción');
+    if ((d.video || '') !== data.video) cambios.push('vídeo');
+    if ((d.date || '') !== data.date) cambios.push('fecha');
+    const oldPos = state.downeadas.findIndex(x => x.id === editingId) + 1;
     Object.assign(d, data);
     if (hasPos) moveToPosition(d.id, posRaw);
+    const newPos = state.downeadas.findIndex(x => x.id === editingId) + 1;
+    if (newPos !== oldPos) logEvent('move', d.id, d.name, '«' + d.name + '» #' + oldPos + ' → #' + newPos);
+    if (cambios.length) logEvent('edit', d.id, d.name, '«' + d.name + '» editada (' + cambios.join(', ') + ')');
     saveState(); render(); flash(d.id);
     toast('Downeada actualizada');
   } else {
     const entry = { id: uid(), ...data };
     if (hasPos) state.downeadas.splice(clampN(posRaw, 1, state.downeadas.length + 1) - 1, 0, entry);
     else state.downeadas.push(entry);
+    const posFinal = state.downeadas.findIndex(x => x.id === entry.id) + 1;
+    logEvent('add', entry.id, entry.name, '«' + entry.name + '» añadida en #' + posFinal + ' (downeada por ' + entry.owner + ')');
     saveState(); render(); flash(entry.id);
     toast('Downeada añadida');
   }
@@ -1537,7 +1673,13 @@ $('#settings-form').addEventListener('submit', e => {
   const top = round2(topRaw);
   const lastRaw = parseFloat($('#s-last').value);
   const last = round2(isNaN(lastRaw) ? 0 : clampN(lastRaw, 0, top));
+  const prev = state.settings;
   state.settings = { topPoints: top, lastPoints: last, decay: $('#s-curve').value };
+  const cambios = [];
+  if (prev.topPoints !== state.settings.topPoints) cambios.push('Top 1: ' + prev.topPoints + ' → ' + state.settings.topPoints);
+  if (prev.lastPoints !== state.settings.lastPoints) cambios.push('mínimo: ' + prev.lastPoints + ' → ' + state.settings.lastPoints);
+  if (prev.decay !== state.settings.decay) cambios.push('caída: ' + Math.round((1 - parseFloat(prev.decay || '0.9')) * 100) + '% → ' + Math.round((1 - parseFloat(state.settings.decay)) * 100) + '%');
+  if (cambios.length) logEvent('settings', null, '', 'Ajustes de puntos (' + cambios.join(', ') + ')');
   saveState(); render();
   closeOverlay('#overlay-settings');
   toast('Ajustes guardados');
@@ -1590,7 +1732,9 @@ $('#import-file').addEventListener('change', e => {
     const arr = Array.isArray(data) ? data : data.downeadas;
     if (!Array.isArray(arr)) throw new Error('formato');
     state.downeadas = arr.map(normalizeEntry);
+    state.logs = normalizeLogs(data.logs);
     if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+    logEvent('system', null, '', 'Lista importada (' + state.downeadas.length + ' downeadas)');
     saveState(); render();
     closeOverlay('#overlay-settings');
     toast('Importadas ' + state.downeadas.length + ' downeadas');
@@ -1724,6 +1868,7 @@ dndList.addEventListener('drop', e => {
   else insertAt = from < t ? t : t + 1;
   const [item] = state.downeadas.splice(from, 1);
   state.downeadas.splice(insertAt, 0, item);
+  if (insertAt !== from) logEvent('move', movedId, item.name, '«' + item.name + '» #' + (from + 1) + ' → #' + (insertAt + 1));
   saveState(); render(); flash(movedId);
 });
 
