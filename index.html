@@ -483,6 +483,36 @@
     box-shadow: 0 4px 14px rgba(190, 215, 255, .4);
   }
 
+  /* ---------- DOWN DASH (easter egg) ---------- */
+  .overlay-dash { background: rgba(5, 7, 12, .94); padding: 0; }
+  #dash-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .dash-title {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    font-weight: 800; font-size: 16px; letter-spacing: 3px; color: #fff;
+    opacity: .9; pointer-events: none; z-index: 2; white-space: nowrap;
+  }
+  .dash-hud {
+    position: absolute; top: 40px; left: 50%; transform: translateX(-50%);
+    font-weight: 600; font-size: 12.5px; color: var(--muted);
+    pointer-events: none; z-index: 2; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .dash-bar {
+    position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+    width: min(420px, 72%); height: 8px; border-radius: 5px;
+    background: rgba(255, 255, 255, .09); overflow: hidden; z-index: 2; pointer-events: none;
+  }
+  .dash-bar i {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--red), var(--orange));
+    border-radius: 5px; transition: width .2s linear;
+  }
+  .dash-close { position: absolute; top: 12px; right: 14px; z-index: 3; background: rgba(10, 13, 20, .55); }
+  .dash-hint {
+    position: absolute; bottom: 30px; left: 0; right: 0; text-align: center;
+    color: var(--muted); font-size: 13px; pointer-events: none; z-index: 2;
+    transition: opacity .4s;
+  }
+
   /* ---------- responsive ---------- */
   @media (max-width: 680px) {
     .app { padding: 18px 12px 60px; }
@@ -769,6 +799,16 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- ============ EASTER EGG: DOWN DASH (10 clics en el logo) ============ -->
+<div class="overlay overlay-dash" id="overlay-dash">
+  <canvas id="dash-canvas"></canvas>
+  <div class="dash-title">DOWN DASH 💀</div>
+  <div class="dash-hud" id="dash-hud">Intento 1 · Nivel 1 · 0 m</div>
+  <div class="dash-bar"><i id="dash-barfill"></i></div>
+  <button class="icon-btn dash-close" data-close aria-label="Cerrar" data-icon="close"></button>
+  <div class="dash-hint" id="dash-hint">clic o espacio para saltar · mantén pulsado para saltar en cadena · Esc para salir</div>
 </div>
 
 <div id="toasts"></div>
@@ -1659,6 +1699,282 @@ function snowSetActive(on) {   /* clic del usuario: aplica y recuerda la prefere
 
 $('#btn-snow').addEventListener('click', () => snowSetActive(!snowOn));
 
+/* ================= easter egg: DOWN DASH (clic 10 veces el logo) ================= */
+let dashClickCount = 0;
+let dashClickAt = 0;
+
+$('.logo').addEventListener('click', () => {
+  const ahora = Date.now();
+  if (ahora - dashClickAt > 1300) dashClickCount = 0;
+  dashClickAt = ahora;
+  dashClickCount++;
+  if (dashClickCount === 5) toast('👀 Sigue clicando el logo…');
+  if (dashClickCount >= 10) { dashClickCount = 0; openDash(); }
+});
+
+const DASH = {
+  raf: 0, attempt: 0, best: 0, level: 1, nivelMostrado: 1,
+  dist: 0, speed: 330, spikes: [], nextX: 620,
+  y: 0, vy: 0, rot: 0, grounded: true, size: 34,
+  held: false, dead: false, deadT: 0, particles: [],
+  SX: 110, groundY: 0, W: 0, H: 0, ctx: null, dpr: 1
+};
+
+let dashAC = null;
+function dashSfx(f0, f1, dur, type, vol) {
+  try {
+    dashAC = dashAC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = dashAC.createOscillator();
+    const g = dashAC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, dashAC.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), dashAC.currentTime + dur);
+    g.gain.setValueAtTime(vol, dashAC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, dashAC.currentTime + dur);
+    o.connect(g);
+    g.connect(dashAC.destination);
+    o.start();
+    o.stop(dashAC.currentTime + dur);
+  } catch {}
+}
+
+function dashResize() {
+  const c = $('#dash-canvas');
+  if (!c) return;
+  DASH.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  DASH.W = c.clientWidth || window.innerWidth;
+  DASH.H = c.clientHeight || window.innerHeight;
+  c.width = Math.round(DASH.W * DASH.dpr);
+  c.height = Math.round(DASH.H * DASH.dpr);
+  DASH.ctx = c.getContext('2d');
+  DASH.ctx.setTransform(DASH.dpr, 0, 0, DASH.dpr, 0, 0);
+  DASH.groundY = DASH.H - 60;
+  DASH.SX = clampN(Math.round(DASH.W * 0.16), 70, 150);
+}
+window.addEventListener('resize', () => {
+  const ov = $('#overlay-dash');
+  if (ov && ov.classList.contains('open')) dashResize();
+});
+
+function dashHud() {
+  const m = Math.round(DASH.dist / 10);
+  const nivel = 1 + Math.floor(m / 500);
+  if (nivel > DASH.nivelMostrado) { DASH.nivelMostrado = nivel; toast('DOWN DASH · Nivel ' + nivel + ' 💎'); }
+  DASH.level = nivel;
+  const hud = $('#dash-hud'), bar = $('#dash-barfill');
+  if (hud) hud.textContent = 'Intento ' + DASH.attempt + ' · Nivel ' + nivel + ' · ' + m + ' m · mejor ' + DASH.best + ' m';
+  if (bar) bar.style.width = ((m % 500) / 5) + '%';
+}
+
+function dashReset() {
+  DASH.dist = 0;
+  DASH.speed = 330;
+  DASH.spikes = [];
+  DASH.nextX = 620;
+  DASH.particles = [];
+  DASH.y = DASH.groundY - DASH.size;
+  DASH.vy = 0;
+  DASH.rot = 0;
+  DASH.grounded = true;
+  DASH.dead = false;
+  DASH.nivelMostrado = 1;
+  DASH.attempt++;
+  dashHud();
+}
+
+function dashJump() {
+  if (!$('#overlay-dash').classList.contains('open') || DASH.dead) return;
+  if (DASH.grounded) {
+    DASH.vy = -840;
+    DASH.grounded = false;
+    const hint = $('#dash-hint');
+    if (hint) hint.style.opacity = '0';
+    dashSfx(500, 760, .09, 'square', .06);
+  }
+}
+
+function dashInTri(x, y, sp) {
+  const x1 = sp.x, y1 = DASH.groundY;
+  const x2 = sp.x + 34, y2 = DASH.groundY;
+  const x3 = sp.x + 17, y3 = DASH.groundY - sp.h;
+  const d1 = (x - x2) * (y1 - y2) - (x1 - x2) * (y - y2);
+  const d2 = (x - x3) * (y2 - y3) - (x2 - x3) * (y - y3);
+  const d3 = (x - x1) * (y3 - y1) - (x3 - x1) * (y - y1);
+  const neg = d1 < 0 || d2 < 0 || d3 < 0;
+  const pos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(neg && pos);
+}
+
+function dashDie() {
+  DASH.dead = true;
+  DASH.deadT = .8;
+  const cx = DASH.dist + DASH.SX + DASH.size / 2;
+  const cy = DASH.y + DASH.size / 2;
+  for (let i = 0; i < 16; i++) {
+    DASH.particles.push({
+      x: cx, y: cy,
+      vx: (Math.random() - .5) * 700,
+      vy: -80 - Math.random() * 560,
+      life: .45 + Math.random() * .45,
+      s: 3 + Math.random() * 6
+    });
+  }
+  const m = Math.round(DASH.dist / 10);
+  if (m > DASH.best) {
+    DASH.best = m;
+    try { localStorage.setItem('downlist.dash.best', String(m)); } catch {}
+    toast('¡Récord en DOWN DASH: ' + m + ' m! 🏆');
+  }
+  dashSfx(220, 40, .3, 'sawtooth', .1);
+}
+
+function dashStep(dt) {
+  if (DASH.dead) {
+    for (const p of DASH.particles) {
+      p.vy += 2400 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+    }
+    DASH.particles = DASH.particles.filter(p => p.life > 0);
+    DASH.deadT -= dt;
+    if (DASH.deadT <= 0) dashReset();
+    return;
+  }
+  DASH.speed = Math.min(DASH.speed + 7 * dt, 640);
+  DASH.dist += DASH.speed * dt;
+  DASH.vy += 2600 * dt;
+  DASH.y += DASH.vy * dt;
+  if (!DASH.grounded) DASH.rot += 5.2 * dt;
+  if (DASH.y >= DASH.groundY - DASH.size) {
+    DASH.y = DASH.groundY - DASH.size;
+    DASH.vy = 0;
+    if (!DASH.grounded) DASH.rot = Math.round(DASH.rot / (Math.PI / 2)) * (Math.PI / 2);
+    DASH.grounded = true;
+    if (DASH.held) dashJump();
+  }
+  while (DASH.nextX < DASH.dist + DASH.W + 700) {
+    const r = Math.random();
+    const h = 30 + Math.random() * 14;
+    let n = 1;
+    if (r > .84) n = 3; else if (r > .58) n = 2;
+    for (let i = 0; i < n; i++) DASH.spikes.push({ x: DASH.nextX + i * 34, h });
+    let gap = n === 3 ? 430 + Math.random() * 240 : n === 2 ? 330 + Math.random() * 240 : 270 + Math.random() * 330;
+    gap *= DASH.speed / 340;
+    DASH.nextX += n * 34 + gap;
+  }
+  DASH.spikes = DASH.spikes.filter(s => s.x > DASH.dist - 80);
+  const px = DASH.dist + DASH.SX;
+  const by = DASH.y + DASH.size - 5;
+  const bx1 = px + 6, bx2 = px + DASH.size - 6;
+  for (const sp of DASH.spikes) {
+    if (sp.x > px + DASH.size + 6 || sp.x + 34 < px - 6) continue;
+    if (by <= DASH.groundY - sp.h + 3) continue;
+    if (dashInTri(bx1, by, sp) || dashInTri(bx2, by, sp) || dashInTri((bx1 + bx2) / 2, by, sp)) { dashDie(); return; }
+  }
+  dashHud();
+}
+
+function dashDraw() {
+  const ctx = DASH.ctx;
+  if (!ctx) return;
+  const W = DASH.W, H = DASH.H, G = DASH.groundY;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0c0f16');
+  g.addColorStop(1, '#171c2c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.035)';
+  const off1 = (DASH.dist * .3) % 90;
+  for (let x = -off1; x < W; x += 90) ctx.fillRect(x, 0, 2, G);
+  ctx.fillStyle = '#141927';
+  ctx.fillRect(0, G, W, H - G);
+  ctx.strokeStyle = 'rgba(255,255,255,.08)';
+  ctx.lineWidth = 2;
+  const off2 = DASH.dist % 46;
+  for (let x = -off2; x < W; x += 46) {
+    ctx.beginPath();
+    ctx.moveTo(x, G);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  const gl = ctx.createLinearGradient(0, 0, W, 0);
+  gl.addColorStop(0, '#ff4655');
+  gl.addColorStop(1, '#ff8a3d');
+  ctx.fillStyle = gl;
+  ctx.fillRect(0, G - 2, W, 3);
+  for (const sp of DASH.spikes) {
+    const sx = sp.x - DASH.dist;
+    if (sx < -60 || sx > W + 60) continue;
+    ctx.beginPath();
+    ctx.moveTo(sx, G);
+    ctx.lineTo(sx + 34, G);
+    ctx.lineTo(sx + 17, G - sp.h);
+    ctx.closePath();
+    ctx.fillStyle = '#dfe4f0';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#0b0d13';
+    ctx.stroke();
+  }
+  for (const p of DASH.particles) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.8));
+    ctx.fillStyle = '#ff4655';
+    ctx.fillRect(p.x - DASH.dist - p.s / 2, p.y - p.s / 2, p.s, p.s);
+  }
+  ctx.globalAlpha = 1;
+  if (!DASH.dead) {
+    const s = DASH.size;
+    ctx.save();
+    ctx.translate(DASH.SX + s / 2, DASH.y + s / 2);
+    ctx.rotate(DASH.rot);
+    const cg = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
+    cg.addColorStop(0, '#ff4655');
+    cg.addColorStop(1, '#ff8a3d');
+    ctx.fillStyle = cg;
+    ctx.fillRect(-s / 2, -s / 2, s, s);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    ctx.strokeRect(-s / 2, -s / 2, s, s);
+    ctx.fillStyle = '#0b0d13';
+    ctx.fillRect(-s / 2 + 7, -s / 2 + 8, 5, 8);
+    ctx.fillRect(s / 2 - 12, -s / 2 + 8, 5, 8);
+    ctx.restore();
+  }
+}
+
+let dashLastTs = 0;
+function dashLoop(ts) {
+  if (!$('#overlay-dash').classList.contains('open')) { DASH.raf = 0; dashLastTs = 0; return; }
+  const dt = dashLastTs ? Math.min((ts - dashLastTs) / 1000, .05) : 0;
+  dashLastTs = ts;
+  dashStep(dt);
+  dashDraw();
+  DASH.raf = requestAnimationFrame(dashLoop);
+}
+
+function openDash() {
+  try { DASH.best = parseInt(localStorage.getItem('downlist.dash.best') || '0', 10) || 0; } catch { DASH.best = 0; }
+  DASH.attempt = 0;
+  dashResize();
+  dashReset();
+  const hint = $('#dash-hint');
+  if (hint) hint.style.opacity = '1';
+  openOverlay('#overlay-dash');
+  dashLastTs = 0;
+  if (!DASH.raf) DASH.raf = requestAnimationFrame(dashLoop);
+}
+
+$('#overlay-dash').addEventListener('pointerdown', e => {
+  if (e.target.closest('[data-close]')) return;
+  DASH.held = true;
+  dashJump();
+});
+window.addEventListener('pointerup', () => { DASH.held = false; });
+document.addEventListener('keyup', e => {
+  if (e.key === ' ' || e.key === 'ArrowUp') DASH.held = false;
+});
+
 /* ================= pestañas ================= */
 function selectTab(name) {
   $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -1916,6 +2232,11 @@ document.addEventListener('keydown', e => {
     if ($('#overlay-proof').classList.contains('open')) {
       proofNav(e.key === 'ArrowLeft' ? -1 : 1);
     }
+  }
+  if ((e.key === ' ' || e.key === 'ArrowUp') && $('#overlay-dash').classList.contains('open')) {
+    e.preventDefault();
+    DASH.held = true;
+    dashJump();
   }
 });
 
