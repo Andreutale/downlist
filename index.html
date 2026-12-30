@@ -1557,13 +1557,22 @@ function proofNav(delta) {
 }
 
 /* ================= acciones ================= */
+/* registra un movimiento y los desplazamientos que provoca en las demás */
+function logAllMoves(before) {
+  state.downeadas.forEach((d, i) => {
+    const old = before.indexOf(d.id);
+    if (old !== i) logEvent('move', d.id, d.name, '«' + d.name + '» #' + (old + 1) + ' → #' + (i + 1));
+  });
+}
+
 function moveBy(id, delta) {
   const from = state.downeadas.findIndex(d => d.id === id);
   if (from < 0) return;
+  const before = state.downeadas.map(d => d.id);
   const [item] = state.downeadas.splice(from, 1);
   const at = clampN(delta < 0 ? from - 1 : from + 1, 0, state.downeadas.length);
   state.downeadas.splice(at, 0, item);
-  if (at !== from) logEvent('move', id, item.name, '«' + item.name + '» #' + (from + 1) + ' → #' + (at + 1));
+  if (at !== from) logAllMoves(before);
   saveState(); render(); flash(id);
 }
 
@@ -1618,9 +1627,12 @@ function loadDemo() {
     L(e.date + 'T19:00:00', 'add', e, '«' + e.name + '» añadida en #' + (i + 1) + ' (downeada por ' + e.owner + ')')
   );
   const vortice = state.downeadas.find(x => x.name === 'Vórtice Carmesí');
-  if (vortice) {
+  const cataclismo = state.downeadas.find(x => x.name === 'Cataclismo Estelar');
+  if (vortice && cataclismo) {
     state.logs.push(L('2026-12-28T21:10:00', 'move', vortice, '«Vórtice Carmesí» #2 → #1'));
+    state.logs.push(L('2026-12-28T21:10:00', 'move', cataclismo, '«Cataclismo Estelar» #1 → #2'));
     state.logs.push(L('2026-12-29T12:45:00', 'move', vortice, '«Vórtice Carmesí» #1 → #2'));
+    state.logs.push(L('2026-12-29T12:45:00', 'move', cataclismo, '«Cataclismo Estelar» #2 → #1'));
   }
   saveState(); render();
   toast('Datos de ejemplo cargados');
@@ -2180,11 +2192,10 @@ $('#entry-form').addEventListener('submit', e => {
     if ((d.desc || '') !== data.desc) cambios.push('descripción');
     if ((d.video || '') !== data.video) cambios.push('vídeo');
     if ((d.date || '') !== data.date) cambios.push('fecha');
-    const oldPos = state.downeadas.findIndex(x => x.id === editingId) + 1;
+    const before = state.downeadas.map(x => x.id);
     Object.assign(d, data);
     if (hasPos) moveToPosition(d.id, posRaw);
-    const newPos = state.downeadas.findIndex(x => x.id === editingId) + 1;
-    if (newPos !== oldPos) logEvent('move', d.id, d.name, '«' + d.name + '» #' + oldPos + ' → #' + newPos);
+    logAllMoves(before);
     if (cambios.length) logEvent('edit', d.id, d.name, '«' + d.name + '» editada (' + cambios.join(', ') + ')');
     saveState(); render(); flash(d.id);
     toast('Downeada actualizada');
@@ -2426,9 +2437,10 @@ dndList.addEventListener('drop', e => {
   let insertAt;
   if (above) insertAt = from < t ? t - 1 : t;
   else insertAt = from < t ? t : t + 1;
+  const before = state.downeadas.map(d => d.id);
   const [item] = state.downeadas.splice(from, 1);
   state.downeadas.splice(insertAt, 0, item);
-  if (insertAt !== from) logEvent('move', movedId, item.name, '«' + item.name + '» #' + (from + 1) + ' → #' + (insertAt + 1));
+  if (insertAt !== from) logAllMoves(before);
   saveState(); render(); flash(movedId);
 });
 
