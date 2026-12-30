@@ -351,6 +351,11 @@
     display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 99;
     pointer-events: none;
   }
+  #toasts-top {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 99;
+    pointer-events: none;
+  }
   .toast {
     background: #1d2333; border: 1px solid var(--border); color: var(--text);
     padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
@@ -570,6 +575,7 @@
     .overlay:not(.overlay-dash) { align-items: flex-end; padding: 0 12px 12px; }
     .modal { max-height: calc(100dvh - 84px); }
     #toasts { bottom: 90px; }
+    #toasts-top { top: 64px; }
     .dash-title { top: 74px; }
     .dash-hud { top: 100px; }
     .dash-bar { top: 124px; }
@@ -854,6 +860,7 @@
 </div>
 
 <div id="toasts"></div>
+<div id="toasts-top"></div>
 <input type="file" id="f-images" accept="image/*" multiple hidden>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
 
@@ -1638,8 +1645,8 @@ function resetAll() {
 }
 
 /* ================= toasts ================= */
-function toast(msg, type = 'ok') {
-  const box = $('#toasts');
+function toast(msg, type = 'ok', pos) {
+  const box = pos === 'top' ? $('#toasts-top') : $('#toasts');
   const el = document.createElement('div');
   el.className = 'toast' + (type === 'error' ? ' error' : '');
   el.textContent = msg;
@@ -1751,7 +1758,7 @@ $('.andreu-logo').addEventListener('click', () => {
   if (ahora - dashClickAt > 1300) dashClickCount = 0;
   dashClickAt = ahora;
   dashClickCount++;
-  if (dashClickCount === 5) toast('👀 Sigue clicando el logo…');
+  if (dashClickCount === 5) toast('👀 Sigue clicando el logo…', 'ok', 'top');
   if (dashClickCount >= 10) { dashClickCount = 0; openDash(); }
 });
 
