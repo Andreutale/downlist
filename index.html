@@ -467,8 +467,8 @@
   .log-mini .lm-msg { flex: 1; min-width: 0; word-break: break-word; }
   .log-mini .lm-date { flex: none; color: var(--muted-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 
-  /* ---------- nieve ---------- */
-  #snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 45; }
+  /* ---------- nieve (detrás de todo el contenido) ---------- */
+  #snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
   .header-actions { display: flex; gap: 8px; flex: none; }
   .snow-btn.on {
     background: #e8f1ff; border-color: transparent; color: #3b5b8f;
@@ -1122,7 +1122,7 @@ const SVG = {
   chev:  ic('<path d="M9 6l6 6-6 6"/>'),
   chevLeft: ic('<path d="M15 6l-6 6 6 6"/>'),
   clock: ic('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
-  star:  ic('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'),
+  star:  '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2 C13.2 7.8 16.2 10.8 22 12 C16.2 13.2 13.2 16.2 12 22 C10.8 16.2 7.8 13.2 2 12 C7.8 10.8 10.8 7.8 12 2 Z"/></svg>',
   dots:  '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg>',
   play:  '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
   logo:  '<svg viewBox="0 0 24 24" width="32" height="32"><defs><mask id="iqlogo"><rect width="24" height="24" fill="#fff"/><text x="12" y="15" text-anchor="middle" font-family="Rubik, Arial, sans-serif" font-weight="800" font-size="7.5" fill="#000">IQ</text></mask></defs><path d="M6.5 2 H17.5 V12.5 H22 L12 22 L2 12.5 H6.5 Z" fill="#fff" mask="url(#iqlogo)"/></svg>'
