@@ -516,6 +516,8 @@
   /* transición de entrada/salida de DOWN DASH */
   .overlay-dash { transition: opacity .7s ease; }
   .andreu-ghost { display: block; }
+  /* durante el juego los avisos salen arriba: abajo están los pinchos */
+  body.dash-anim #toasts { top: 86px; bottom: auto; }
   .site-header, .chips, .tabs, #tab-downeadas, #tab-ranking, #tab-logs, .foot {
     transition: transform .65s cubic-bezier(.5, .05, .2, 1), opacity .65s ease;
   }
